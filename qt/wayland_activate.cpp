@@ -31,21 +31,37 @@ void onGlobalRemove(void*, wl_registry*, uint32_t) {}
 
 const wl_registry_listener kRegistryListener = {onGlobal, onGlobalRemove};
 
-// Binds the global once, on a private event queue so Qt's own dispatching is
-// not disturbed. nullptr: there is none.
-xdg_activation_v1* bindActivation(wl_display* display)
+enum class Bind { Bound, Absent, Failed };
+
+// Binds the global on a private event queue, so Qt's own dispatching is not
+// disturbed. Bound: `activation` is set. Absent: the roundtrip worked and
+// the compositor has no such global (it does not appear later in a
+// session). Failed: the roundtrip did not work; try again next time.
+Bind bindActivation(wl_display* display, xdg_activation_v1** activation)
 {
-    xdg_activation_v1* activation = nullptr;
+    xdg_activation_v1* found = nullptr;
     wl_event_queue* queue = wl_display_create_queue(display);
     auto* wrapper = static_cast<wl_display*>(wl_proxy_create_wrapper(display));
     wl_proxy_set_queue(reinterpret_cast<wl_proxy*>(wrapper), queue);
     wl_registry* registry = wl_display_get_registry(wrapper);
     wl_proxy_wrapper_destroy(wrapper);
-    wl_registry_add_listener(registry, &kRegistryListener, &activation);
-    wl_display_roundtrip_queue(display, queue);
+    wl_registry_add_listener(registry, &kRegistryListener, &found);
+    const int rc = wl_display_roundtrip_queue(display, queue);
     wl_registry_destroy(registry);
-    // `activation` stays on the private queue: it has no events to dispatch.
-    return activation;
+    if (rc < 0) {
+        if (found != nullptr) {
+            xdg_activation_v1_destroy(found);
+        }
+        wl_event_queue_destroy(queue);
+        return Bind::Failed;
+    }
+    if (found == nullptr) {
+        wl_event_queue_destroy(queue);
+        return Bind::Absent;
+    }
+    // `found` stays on the private queue: it has no events to dispatch.
+    *activation = found;
+    return Bind::Bound;
 }
 
 } // namespace
@@ -67,10 +83,25 @@ bool envioWaylandActivate(QWindow* window, const QByteArray& token)
     if (display == nullptr || surface == nullptr) {
         return false;
     }
-    static xdg_activation_v1* activation = bindActivation(display);
-    if (activation == nullptr) {
-        qInfo() << "envio: compositor has no xdg_activation_v1";
+    // Cached only when the answer is definitive: bound, or the global absent.
+    static xdg_activation_v1* activation = nullptr;
+    static bool absent = false;
+    if (absent) {
         return false;
+    }
+    if (activation == nullptr) {
+        switch (bindActivation(display, &activation)) {
+        case Bind::Bound:
+            qInfo() << "envio: xdg_activation_v1 bound";
+            break;
+        case Bind::Absent:
+            absent = true;
+            qInfo() << "envio: compositor has no xdg_activation_v1";
+            return false;
+        case Bind::Failed:
+            qWarning() << "envio: xdg_activation_v1 bind failed; will retry on the next click";
+            return false;
+        }
     }
     xdg_activation_v1_activate(activation, token.constData(), surface);
     wl_display_flush(display);
