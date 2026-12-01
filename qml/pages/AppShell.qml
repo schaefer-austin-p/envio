@@ -411,6 +411,12 @@ Item {
         if (stack.depth > 1) {
             retireReader()
             stack.pop(null, StackView.Immediate)
+            // An Immediate pop runs no popEnter, and the push of the page
+            // above ran the Inbox's pushExit (opacity 0): without this the
+            // Inbox stays invisible, though it is the current item and
+            // takes taps. `toStack` does the same for the pages it pushes.
+            inboxItem.visible = true
+            inboxItem.opacity = 1
         }
         if (core.openMessage > 0) core.setOpenMessage(0)
         inboxItem.showAccount(key)

@@ -258,6 +258,39 @@ Item {
             b.shell.destroy()
         }
 
+        // The Inbox page is shown by hand when a jump pops with no
+        // transition: Settings' push hid it (pushExit sets opacity 0), and
+        // an Immediate pop runs no popEnter to bring it back.
+        function test_a_notification_click_from_settings_leaves_the_inbox_shown() {
+            const b = boot()
+            tryVerify(function() { return b.shell.depth === 1 && b.shell.inboxItem !== null })
+            const inbox = b.shell.inboxItem
+            b.shell.currentPage.settingsRequested()
+            compare(b.shell.depth, 2)
+            // The push has run: the Inbox is hidden under Settings.
+            tryVerify(function() { return inbox.opacity === 0 || !inbox.visible })
+            b.core.openInboxRequested("ann")
+            compare(b.shell.depth, 1)
+            tryVerify(function() { return b.shell.currentPage === inbox })
+            tryVerify(function() { return inbox.visible && inbox.opacity === 1 }, 3000,
+                      "the Inbox is not shown: visible " + inbox.visible + " opacity " + inbox.opacity)
+            compare(inbox.tab, "ann")
+            b.shell.destroy()
+        }
+        // The jump from the folders drawer ("Mail"), which covers the Inbox.
+        function test_a_notification_click_closes_the_folders_drawer() {
+            const b = boot()
+            tryVerify(function() { return b.shell.depth === 1 && b.shell.inboxItem !== null })
+            const inbox = b.shell.inboxItem
+            find(b.shell, "menuButton").clicked()
+            verify(inbox.overlayDrawerVisible, "the drawer did not open")
+            b.core.openInboxRequested("ann")
+            compare(inbox.tab, "ann")
+            verify(!inbox.overlayDrawerVisible, "the drawer still covers the Inbox")
+            compare(b.core.called("listFolders")[0].args, ["ann"])
+            b.shell.destroy()
+        }
+
         function test_a_notification_click_over_a_stacked_compose_leaves_it_alone() {
             const b = boot()
             tryVerify(function() { return b.shell.depth === 1 && b.shell.inboxItem !== null })
