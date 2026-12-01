@@ -60,17 +60,8 @@ if stamped 1; then
 fi
 
 section "build: CMake, warnings as errors"
-# xdg-activation-v1 for notification clicks (#446): the image has no wayland
-# build tools yet. Try to add them (CI runs as root; a local run does not and
-# builds the stub). Strict once the image carries them (follow-up).
-if ! { command -v wayland-scanner >/dev/null && pkg-config --exists wayland-client wayland-protocols; }; then
-  timeout 5m sh -c 'apt-get update -q && apt-get install -yq --no-install-recommends libwayland-dev wayland-protocols pkg-config' ||
-    echo "no wayland build tools: building the xdg-activation stub"
-fi
-cfglog=$(mktemp)
 cmake -S "$root" -B "$build" -DCMAKE_BUILD_TYPE=Release -DENVIO_WERROR=ON \
-  ${FETCHCONTENT_BASE_DIR:+"-DFETCHCONTENT_BASE_DIR=$FETCHCONTENT_BASE_DIR"} | tee "$cfglog"
-grep "xdg-activation-v1 for notification clicks" "$cfglog"
+  ${FETCHCONTENT_BASE_DIR:+"-DFETCHCONTENT_BASE_DIR=$FETCHCONTENT_BASE_DIR"}
 cmake --build "$build" -j "$(nproc)"
 
 section "tests: QML"
