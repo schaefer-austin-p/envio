@@ -5,10 +5,16 @@
 // connection to the same bus, in this process. No Rust is linked: the
 // callbacks the Rust side registers are recorded here instead.
 //
+// The binary refuses to run without ENVIO_NOTIFYTEST_PRIVATE_BUS=1, which only
+// run.sh sets (after dbus-run-session starts the bus), so it never talks to a
+// real bus.
+//
 // Checks: Notify's signature, typed arguments and reply; the async
 // GetCapabilities answer (body-markup, none, error); and that ActionInvoked,
 // ActivationToken, NotificationClosed and an owner change of the service
 // reach the callbacks.
+
+#include "../../qt/notify_abi.h"
 
 #include <QtCore/QCoreApplication>
 #include <QtCore/QDebug>
@@ -30,28 +36,10 @@
 
 namespace {
 
-struct Str {
-    const char* ptr;
-    int len;
-};
-// Mirrors `Card` in qt/notify.cpp.
-struct Card {
-    Str tag, appName, icon, summary, body, category, desktopEntry, imagePath;
-    unsigned int replacesId;
-    unsigned int generation;
-    unsigned char urgency;
-};
-
 Str str(const char* s)
 {
     return Str{s, static_cast<int>(qstrlen(s))};
 }
-
-using ReplyFn = void (*)(const char*, int, unsigned int, unsigned int);
-using CardFn = void (*)(unsigned int);
-using TokenFn = void (*)(unsigned int, const char*, int);
-using CapsFn = void (*)(int, unsigned int);
-using OwnerFn = void (*)(bool);
 
 } // namespace
 
@@ -203,6 +191,10 @@ void checkNotifyCall(const QDBusMessage& m)
 int main(int argc, char** argv)
 {
     QCoreApplication app(argc, argv);
+    if (qgetenv("ENVIO_NOTIFYTEST_PRIVATE_BUS") != "1") {
+        qCritical("ENVIO_NOTIFYTEST_PRIVATE_BUS is not 1: run through tests/notify/run.sh");
+        return 2;
+    }
     const QString address = QString::fromLocal8Bit(qgetenv("DBUS_SESSION_BUS_ADDRESS"));
     if (address.isEmpty()) {
         qCritical("DBUS_SESSION_BUS_ADDRESS is empty: run through tests/notify/run.sh");
@@ -286,15 +278,28 @@ int main(int argc, char** argv)
     check(waitFor([] { return !g_seen.closed.empty(); }) && g_seen.closed[0] == 42u,
           "NotificationClosed reaches Rust");
 
-    // The server goes away and a new one takes the name.
+    // The server goes away and a different connection (a new process, as
+    // far as the bus can tell) takes the name.
     fakeBus.interface()->unregisterService(QString::fromLatin1(kService));
     check(waitFor([] { return g_seen.owner.size() == 2; }) && g_seen.owner[1],
           "owner change: release reports hadOwner=true");
-    fakeBus.interface()->registerService(QString::fromLatin1(kService));
+    QDBusConnection secondBus = QDBusConnection::connectToBus(address, QStringLiteral("second"));
+    check(secondBus.isConnected(), "second connection to the private bus");
+    Fake second;
+    second.nextId = 77;
+    secondBus.registerVirtualObject(QString::fromLatin1(kPath), &second,
+                                    QDBusConnection::VirtualObjectRegisterOption::SubPath);
+    check(secondBus.interface()->registerService(QString::fromLatin1(kService)).isValid(),
+          "second connection takes the name");
     check(waitFor([] { return g_seen.owner.size() == 3; }) && !g_seen.owner[2],
           "owner change: a new server reports hadOwner=false");
-    emitSignal(fakeBus, "NotificationClosed", {u32(43), u32(1)});
-    check(waitFor([] { return g_seen.closed.size() == 2; }), "signals still arrive after a restart");
+    emitSignal(secondBus, "NotificationClosed", {u32(43), u32(1)});
+    check(waitFor([] { return g_seen.closed.size() == 2; }) && g_seen.closed[1] == 43u,
+          "signals from the new owner arrive");
+    envio_notify_send(&card);
+    check(waitFor([&] { return g_seen.replies.size() == 4; }) && second.notifies.size() == 1
+              && std::get<1>(g_seen.replies[3]) == 77u,
+          "notify goes to the new owner, whose id comes back");
 
     qInfo("%s", g_failures == 0 ? "notify glue: all passed" : "notify glue: FAILED");
     return g_failures == 0 ? 0 : 1;

@@ -15,5 +15,5 @@ cmake --build "$build" --target envio-notifytest -j "$(nproc)"
 home=$(mktemp -d)
 trap 'rm -rf "$home"' EXIT
 mkdir -m 700 "$home/run"
-HOME="$home" XDG_RUNTIME_DIR="$home/run" QT_QPA_PLATFORM=offscreen \
+ENVIO_NOTIFYTEST_PRIVATE_BUS=1 HOME="$home" XDG_RUNTIME_DIR="$home/run" QT_QPA_PLATFORM=offscreen \
   dbus-run-session -- "$build/envio-notifytest"
