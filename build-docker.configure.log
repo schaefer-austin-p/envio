@@ -1,0 +1,18 @@
+-- The CXX compiler identification is GNU 13.3.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Rust Toolchain: 1.94.0-x86_64-unknown-linux-gnu
+-- Rust Target: x86_64-unknown-linux-gnu
+-- Determining required link libraries for target x86_64-unknown-linux-gnu
+-- Required static libs for target x86_64-unknown-linux-gnu: gcc_s;util;rt;pthread;m;dl;c
+-- Required link flags for target x86_64-unknown-linux-gnu: 
+-- Found Rust: /opt/rust/rustup/toolchains/1.94.0-x86_64-unknown-linux-gnu/bin/rustc (found version "1.94.0") 
+-- Using Corrosion as a subdirectory
+-- CXX-Qt Found crate(s): envio_qt
+-- xdg-activation-v1 for notification clicks: OFF
+-- Configuring done (4.5s)
+-- Generating done (0.0s)
+-- Build files have been written to: /src/build-docker
