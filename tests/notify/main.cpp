@@ -15,8 +15,11 @@
 // reach the callbacks.
 
 #include "../../qt/notify_abi.h"
+#include "../../qt/wayland_activate.h"
 
 #include <QtCore/QCoreApplication>
+#include <QtGui/QGuiApplication>
+#include <QtGui/QWindow>
 #include <QtCore/QDebug>
 #include <QtCore/QElapsedTimer>
 #include <QtCore/QString>
@@ -33,6 +36,8 @@
 #include <tuple>
 #include <utility>
 #include <vector>
+
+extern "C" void envio_activate_window(const char* token, int tokenLen);
 
 namespace {
 
@@ -190,7 +195,7 @@ void checkNotifyCall(const QDBusMessage& m)
 
 int main(int argc, char** argv)
 {
-    QCoreApplication app(argc, argv);
+    QGuiApplication app(argc, argv);
     if (qgetenv("ENVIO_NOTIFYTEST_PRIVATE_BUS") != "1") {
         qCritical("ENVIO_NOTIFYTEST_PRIVATE_BUS is not 1: run through tests/notify/run.sh");
         return 2;
@@ -300,6 +305,38 @@ int main(int argc, char** argv)
     check(waitFor([&] { return g_seen.replies.size() == 4; }) && second.notifies.size() == 1
               && std::get<1>(g_seen.replies[3]) == 77u,
           "notify goes to the new owner, whose id comes back");
+
+    // envio_activate_window (#480), under the offscreen QPA run.sh sets: the
+    // window comes back from minimised and stays visible. The Wayland call
+    // (#446) is skipped on a non-Wayland platform; that gate shows as
+    // envioWaylandActivate returning false. The token is consumed on the
+    // Rust side (qt/src/notify/mod.rs tests).
+    check(QGuiApplication::platformName() == QStringLiteral("offscreen"),
+          "activate: run on the offscreen platform");
+    QWindow window;
+    window.resize(100, 100);
+    window.show();
+    settle();
+    window.setWindowStates(Qt::WindowMinimized);
+    settle();
+    check(window.isVisible() && window.windowStates().testFlag(Qt::WindowMinimized),
+          "activate: the window starts minimised");
+    envio_activate_window("tok-480", 7);
+    settle();
+    check(window.isVisible(), "activate: the window is visible afterwards");
+    check(!window.windowStates().testFlag(Qt::WindowMinimized),
+          "activate: the window is not minimised afterwards");
+    check(!envioWaylandActivate(&window, QByteArray("tok-480")),
+          "activate: the Wayland path is skipped off Wayland");
+    window.setWindowStates(Qt::WindowMaximized);
+    envio_activate_window("", 0);
+    settle();
+    check(window.windowStates().testFlag(Qt::WindowMaximized),
+          "activate: a maximised window stays maximised; no token is fine");
+    window.hide();
+    envio_activate_window("tok-480", 7);
+    settle();
+    check(!window.isVisible(), "activate: no visible window, nothing is shown");
 
     qInfo("%s", g_failures == 0 ? "notify glue: all passed" : "notify glue: FAILED");
     return g_failures == 0 ? 0 : 1;
