@@ -188,17 +188,25 @@ Item {
         item.width = Qt.binding(function() { return host.width })
         item.height = Qt.binding(function() { return host.height })
     }
+    // Shows a page by hand. A StackView with `Immediate` runs no transitions,
+    // so the `popEnter` that would bring back a page the push above hid
+    // (`pushExit` sets its opacity to 0) never runs: the page is the current
+    // item, takes taps and stays invisible. Every Immediate pop is followed
+    // by this for the page it uncovers (#485). The compose path needs no
+    // reveal: `composeOpened` pushes it Immediate too, so nothing hid the page.
+    function reveal(item) {
+        item.visible = true
+        item.opacity = 1
+    }
     function toPane(item) {
         item.parent = pane
         item.wide = true
-        item.visible = true
-        item.opacity = 1
+        reveal(item)
         fit(item, pane)
     }
     function toStack(item) {
         item.wide = false
-        item.visible = true
-        item.opacity = 1
+        reveal(item)
         fit(item, stack)
         stack.push(item, StackView.Immediate)
     }
@@ -287,6 +295,7 @@ Item {
         for (const page of items) if (page === readerItem) page.holdScroll()
         _wide = true
         stack.pop(null, StackView.Immediate)
+        if (inboxItem !== null) reveal(inboxItem)
         for (const page of items) {
             if (page === readerItem) {
                 toPane(page)
@@ -411,12 +420,7 @@ Item {
         if (stack.depth > 1) {
             retireReader()
             stack.pop(null, StackView.Immediate)
-            // An Immediate pop runs no popEnter, and the push of the page
-            // above ran the Inbox's pushExit (opacity 0): without this the
-            // Inbox stays invisible, though it is the current item and
-            // takes taps. `toStack` does the same for the pages it pushes.
-            inboxItem.visible = true
-            inboxItem.opacity = 1
+            reveal(inboxItem)
         }
         if (core.openMessage > 0) core.setOpenMessage(0)
         inboxItem.showAccount(key)
