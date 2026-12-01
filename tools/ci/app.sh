@@ -67,9 +67,10 @@ if ! { command -v wayland-scanner >/dev/null && pkg-config --exists wayland-clie
   timeout 5m sh -c 'apt-get update -q && apt-get install -yq --no-install-recommends libwayland-dev wayland-protocols pkg-config' ||
     echo "no wayland build tools: building the xdg-activation stub"
 fi
+cfglog=$(mktemp)
 cmake -S "$root" -B "$build" -DCMAKE_BUILD_TYPE=Release -DENVIO_WERROR=ON \
-  ${FETCHCONTENT_BASE_DIR:+"-DFETCHCONTENT_BASE_DIR=$FETCHCONTENT_BASE_DIR"} | tee "$build.configure.log"
-grep "xdg-activation-v1 for notification clicks" "$build.configure.log"
+  ${FETCHCONTENT_BASE_DIR:+"-DFETCHCONTENT_BASE_DIR=$FETCHCONTENT_BASE_DIR"} | tee "$cfglog"
+grep "xdg-activation-v1 for notification clicks" "$cfglog"
 cmake --build "$build" -j "$(nproc)"
 
 section "tests: QML"
