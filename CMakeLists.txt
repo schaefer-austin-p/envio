@@ -63,10 +63,13 @@ if(ENVIO_XDG_ACTIVATION)
     pkg_get_variable(ENVIO_WAYLAND_PROTOCOLS_DIR wayland-protocols pkgdatadir)
   endif()
   set(ENVIO_XDG_ACTIVATION_XML "${ENVIO_WAYLAND_PROTOCOLS_DIR}/staging/xdg-activation/xdg-activation-v1.xml")
-  # Qt's private GUI headers (qpa/qplatformnativeinterface.h) too.
+  # Qt's private GUI headers too: Qt5GuiConfig sets Qt5Gui_PRIVATE_INCLUDE_DIRS
+  # even when qtbase5-private-dev is missing, so look for the header itself.
   find_package(Qt5 5.15 QUIET COMPONENTS Gui)
+  find_path(ENVIO_QPA_NATIVE_IFACE qpa/qplatformnativeinterface.h
+    PATHS ${Qt5Gui_PRIVATE_INCLUDE_DIRS} NO_DEFAULT_PATH)
   if(ENVIO_WAYLAND_SCANNER AND WAYLAND_CLIENT_FOUND AND EXISTS "${ENVIO_XDG_ACTIVATION_XML}"
-      AND Qt5Gui_PRIVATE_INCLUDE_DIRS)
+      AND ENVIO_QPA_NATIVE_IFACE)
     set(ENVIO_XDG_ACTIVATION_READY ON)
   endif()
 endif()
@@ -127,7 +130,7 @@ endif()
 option(ENVIO_NOTIFYTEST "Build envio-notifytest, the D-Bus test of qt/notify.cpp" OFF)
 if(ENVIO_NOTIFYTEST)
   add_executable(envio-notifytest tests/notify/main.cpp)
-  target_link_libraries(envio-notifytest PRIVATE envio_notify Qt5::Core Qt5::Gui Qt5::DBus)
+  target_link_libraries(envio-notifytest PRIVATE envio_notify envio_wayland Qt5::Core Qt5::Gui Qt5::DBus)
 endif()
 
 # po/*.po -> share/locale/<lang>/LC_MESSAGES/envio.aps.mo
