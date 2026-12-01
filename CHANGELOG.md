@@ -32,8 +32,10 @@ https://code.austinschaefer.com/schaefera/envio/milestone/18
 - The All tab shows offline and sync-stopped accounts, so an offline
   account scrolled out of the tab bar is still visible (#127).
 - Compose shows "Draft saved HH:MM" and "Plain text" in its footer (#352),
-  and closing it asks whether to keep or discard the draft (#85).
-- Settings > Appearance > Fullscreen hides the indicator panel (#383).
+  and closing it after you have written something asks whether to keep
+  or discard the draft (#85).
+- On the phone, Settings > Appearance > Fullscreen hides the indicator
+  bar (#383).
 - The two-pane layout has a draggable splitter for the list, and on very
   wide windows the folder drawer becomes a third column (#192).
 - On the desktop: new-mail notifications through the desktop's
@@ -61,8 +63,6 @@ https://code.austinschaefer.com/schaefera/envio/milestone/18
 - A message row no longer keeps its highlight after a touch scroll (#397).
 - Edit on an Outbox message that can no longer be edited closes the empty
   compose page and says why (#405).
-- Moving an account whose Sent copy the server refuses no longer retries
-  it back to back (#439).
 
 ## [0.3.0] - 2026-11-20
 
