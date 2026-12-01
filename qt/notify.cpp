@@ -8,6 +8,8 @@
 // link time. The core calls from its worker thread, which has no event
 // loop: calls are queued to the main thread and made there, asynchronously.
 
+#include "notify_abi.h"
+
 #include <QtCore/QByteArray>
 #include <QtCore/QCoreApplication>
 #include <QtCore/QDebug>
@@ -35,37 +37,10 @@ const char kInterface[] = "org.freedesktop.Notifications";
 // The one blocking probe (Postal) never waits longer than this.
 const int kProbeTimeoutMs = 1000;
 
-// A UTF-8 slice, as in qt/src/notify/mod.rs.
-struct Str {
-    const char* ptr;
-    int len;
-};
-
-// Mirrors `Card` in qt/src/notify/mod.rs.
-struct Card {
-    Str tag;
-    Str appName;
-    Str icon;
-    Str summary;
-    Str body;
-    Str category;
-    Str desktopEntry;
-    Str imagePath;
-    unsigned int replacesId;
-    unsigned int generation;
-    unsigned char urgency;
-};
-
 QString text(Str s)
 {
     return QString::fromUtf8(s.ptr, s.len);
 }
-
-using ReplyFn = void (*)(const char* tag, int tag_len, unsigned int id, unsigned int generation);
-using CardFn = void (*)(unsigned int id);
-using TokenFn = void (*)(unsigned int id, const char* token, int token_len);
-using CapsFn = void (*)(int answer, unsigned int generation);
-using OwnerFn = void (*)(bool hadOwner);
 
 ReplyFn g_onReply = nullptr;
 CardFn g_onClosed = nullptr;
