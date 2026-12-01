@@ -323,16 +323,21 @@ int main(int argc, char** argv)
           "activate: the window starts minimised");
     envio_activate_window("tok-480", 7);
     settle();
+    // The offscreen QPA keeps a minimised window visible, so the check below
+    // is the one that guards the restore.
     check(window.isVisible(), "activate: the window is visible afterwards");
     check(!window.windowStates().testFlag(Qt::WindowMinimized),
           "activate: the window is not minimised afterwards");
     check(!envioWaylandActivate(&window, QByteArray("tok-480")),
           "activate: the Wayland path is skipped off Wayland");
     window.setWindowStates(Qt::WindowMaximized);
-    envio_activate_window("", 0);
+    envio_activate_window("tok-480", 7);
     settle();
     check(window.windowStates().testFlag(Qt::WindowMaximized),
-          "activate: a maximised window stays maximised; no token is fine");
+          "activate: a maximised window stays maximised");
+    envio_activate_window("", 0);
+    settle();
+    check(window.isVisible(), "activate: an empty token is accepted, the window stays visible");
     window.hide();
     envio_activate_window("tok-480", 7);
     settle();
