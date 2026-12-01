@@ -191,6 +191,43 @@ Item {
             b.shell.destroy()
         }
 
+        function test_an_app_link_offered_to_the_uri_item_reaches_the_core() {
+            const b = boot()
+            tryVerify(function() { return b.shell.depth === 1 })
+            b.shell.appLinkUri.offer("envio://inbox/1700")
+            compare(b.core.called("openLink").length, 1)
+            compare(b.core.called("openLink")[0].args[0], "envio://inbox/1700")
+            // A garbage link of the scheme is the core's to ignore; other
+            // schemes never reach it.
+            b.shell.appLinkUri.offer("envio://nonsense")
+            compare(b.core.called("openLink").length, 2)
+            b.shell.appLinkUri.offer("https://example.org/")
+            b.shell.appLinkUri.offer("enviooauth:/cb?code=abc")
+            b.shell.appLinkUri.offer("")
+            compare(b.core.called("openLink").length, 2)
+            b.shell.destroy()
+        }
+        function test_an_app_link_from_the_command_line_waits_for_the_core() {
+            const c = coreComponent.createObject(root)
+            c.accounts.append(ann)
+            const s = shellComponent.createObject(root, {
+                theme: thm, core: c, accounts: c.accounts, folders: c.folders,
+                messages: c.messages, outbox: c.outbox, suggestions: c.suggestions,
+                searchResults: c.searchResults
+            })
+            // Not ready yet: the cold start has the link before the core.
+            s.appLinkUri.offer("envio://inbox/1700")
+            compare(c.called("openLink").length, 0)
+            c.ready = true
+            compare(c.called("openLink").length, 1)
+            compare(c.called("openLink")[0].args[0], "envio://inbox/1700")
+            // Sent once, not again on a later ready.
+            c.ready = false
+            c.ready = true
+            compare(c.called("openLink").length, 1)
+            s.destroy()
+        }
+
         function test_mailto_waits_for_the_inbox_not_the_wizard() {
             const b = boot(false)
             tryVerify(function() { return b.shell.depth === 1 })
@@ -218,6 +255,39 @@ Item {
             // An account that is gone does nothing.
             b.core.openInboxRequested("gone")
             compare(b.core.called("listFolders").length, 1)
+            b.shell.destroy()
+        }
+
+        // The Inbox page is shown by hand when a jump pops with no
+        // transition: Settings' push hid it (pushExit sets opacity 0), and
+        // an Immediate pop runs no popEnter to bring it back.
+        function test_a_notification_click_from_settings_leaves_the_inbox_shown() {
+            const b = boot()
+            tryVerify(function() { return b.shell.depth === 1 && b.shell.inboxItem !== null })
+            const inbox = b.shell.inboxItem
+            b.shell.currentPage.settingsRequested()
+            compare(b.shell.depth, 2)
+            // The push has run: the Inbox is hidden under Settings.
+            tryVerify(function() { return inbox.opacity === 0 || !inbox.visible })
+            b.core.openInboxRequested("ann")
+            compare(b.shell.depth, 1)
+            tryVerify(function() { return b.shell.currentPage === inbox })
+            tryVerify(function() { return inbox.visible && inbox.opacity === 1 }, 3000,
+                      "the Inbox is not shown: visible " + inbox.visible + " opacity " + inbox.opacity)
+            compare(inbox.tab, "ann")
+            b.shell.destroy()
+        }
+        // The jump from the folders drawer ("Mail"), which covers the Inbox.
+        function test_a_notification_click_closes_the_folders_drawer() {
+            const b = boot()
+            tryVerify(function() { return b.shell.depth === 1 && b.shell.inboxItem !== null })
+            const inbox = b.shell.inboxItem
+            find(b.shell, "menuButton").clicked()
+            verify(inbox.overlayDrawerVisible, "the drawer did not open")
+            b.core.openInboxRequested("ann")
+            compare(inbox.tab, "ann")
+            verify(!inbox.overlayDrawerVisible, "the drawer still covers the Inbox")
+            compare(b.core.called("listFolders")[0].args, ["ann"])
             b.shell.destroy()
         }
 

@@ -1,6 +1,6 @@
 //! "Open this account's Inbox", from outside QML: one entry point that the
-//! platform glue calls (the desktop notification click today; the phone's
-//! URL dispatch, #230, later) and that the app turns into the EnvioCore
+//! platform glue calls (the desktop notification click, and the phone's
+//! URL dispatch through `EnvioCore::openLink`, #230) and that the app turns into the EnvioCore
 //! `openInboxRequested` signal. Which page that opens is the shell's call.
 
 use std::sync::{Mutex, PoisonError};

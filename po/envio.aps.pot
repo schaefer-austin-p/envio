@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: envio.aps\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-23 23:25+0100\n"
+"POT-Creation-Date: 2026-12-01 19:22+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -35,7 +35,7 @@ msgid "Select all"
 msgstr ""
 
 #: qml/components/FolderLabel.qml:16 qml/pages/inbox/InboxPage.qml:25
-#: qml/pages/inbox/InboxPage.qml:59 qml/pages/inbox/InboxPage.qml:77
+#: qml/pages/inbox/InboxPage.qml:59 qml/pages/inbox/InboxPage.qml:80
 msgid "Inbox"
 msgstr ""
 
@@ -92,7 +92,7 @@ msgstr ""
 msgid "Del"
 msgstr ""
 
-#: qml/components/ShortcutsDialog.qml:46 qml/pages/inbox/InboxPage.qml:242
+#: qml/components/ShortcutsDialog.qml:46 qml/pages/inbox/InboxPage.qml:245
 msgid "New message"
 msgstr ""
 
@@ -796,23 +796,23 @@ msgstr ""
 msgid "Settings"
 msgstr ""
 
-#: qml/pages/inbox/InboxPage.qml:158
+#: qml/pages/inbox/InboxPage.qml:161
 msgid "Search"
 msgstr ""
 
-#: qml/pages/inbox/InboxPage.qml:167 qml/pages/inbox/PullIndicator.qml:24
+#: qml/pages/inbox/InboxPage.qml:170 qml/pages/inbox/PullIndicator.qml:24
 msgid "Refreshing"
 msgstr ""
 
-#: qml/pages/inbox/InboxPage.qml:167
+#: qml/pages/inbox/InboxPage.qml:170
 msgid "Refresh"
 msgstr ""
 
-#: qml/pages/inbox/InboxPage.qml:175
+#: qml/pages/inbox/InboxPage.qml:178
 msgid "Open menu"
 msgstr ""
 
-#: qml/pages/inbox/InboxPage.qml:300 qml/pages/reader/ReaderPage.qml:608
+#: qml/pages/inbox/InboxPage.qml:303 qml/pages/reader/ReaderPage.qml:608
 msgid "Undo"
 msgstr ""
 

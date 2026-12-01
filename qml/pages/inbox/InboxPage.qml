@@ -73,6 +73,9 @@ Item {
     // The Inbox's id is among the account's folders: ask, then open it
     // when they arrive.
     function showAccount(key) {
+        // The folders drawer ("Mail") covers the page: leave it, or the jump
+        // happens unseen under it.
+        drawer.visible = false
         tab = key
         title = qsTr("Inbox")
         unified = false

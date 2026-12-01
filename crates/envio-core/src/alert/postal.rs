@@ -6,7 +6,9 @@ use serde_json::{Value, json};
 
 use super::Alert;
 
-/// What a tap on the card opens: Envio, in front, where the user left it.
+/// What a tap opens when the account has no valid key: Envio, in front,
+/// where the user left it. Otherwise the card links to the account's Inbox
+/// (`crate::route`).
 const OPEN_ENVIO: &str = "appid://envio.aps/envio/current-user-version";
 
 impl Alert {
@@ -15,6 +17,8 @@ impl Alert {
     /// action is set here too so the card is right without the helper.
     pub fn to_postal_json(&self) -> String {
         let limit = |text: &str| text.chars().take(200).collect::<String>();
+        let action =
+            crate::route::inbox_link(&self.account).unwrap_or_else(|| OPEN_ENVIO.to_owned());
         let json: Value = json!({
             "envio_local": true,
             "notification": {
@@ -24,7 +28,7 @@ impl Alert {
                     "body": limit(&self.body),
                     "popup": true,
                     "persist": true,
-                    "actions": [OPEN_ENVIO],
+                    "actions": [action],
                 },
             },
         });
@@ -59,7 +63,15 @@ mod tests {
         assert_eq!(n["card"]["body"], "Lunch?");
         assert_eq!(n["card"]["popup"], true);
         assert_eq!(n["card"]["persist"], true);
-        assert_eq!(n["card"]["actions"], json!([OPEN_ENVIO]));
+        assert_eq!(n["card"]["actions"], json!(["envio://inbox/1700"]));
+    }
+
+    #[test]
+    fn a_card_for_an_account_without_a_valid_key_just_opens_envio() {
+        let mut odd = alert("Ana", "Lunch?");
+        odd.account = "a/b".into();
+        let json = parse(&odd);
+        assert_eq!(json["notification"]["card"]["actions"], json!([OPEN_ENVIO]));
     }
 
     #[test]
