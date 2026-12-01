@@ -63,7 +63,10 @@ if(ENVIO_XDG_ACTIVATION)
     pkg_get_variable(ENVIO_WAYLAND_PROTOCOLS_DIR wayland-protocols pkgdatadir)
   endif()
   set(ENVIO_XDG_ACTIVATION_XML "${ENVIO_WAYLAND_PROTOCOLS_DIR}/staging/xdg-activation/xdg-activation-v1.xml")
-  if(ENVIO_WAYLAND_SCANNER AND WAYLAND_CLIENT_FOUND AND EXISTS "${ENVIO_XDG_ACTIVATION_XML}")
+  # Qt's private GUI headers (qpa/qplatformnativeinterface.h) too.
+  find_package(Qt5 5.15 QUIET COMPONENTS Gui)
+  if(ENVIO_WAYLAND_SCANNER AND WAYLAND_CLIENT_FOUND AND EXISTS "${ENVIO_XDG_ACTIVATION_XML}"
+      AND Qt5Gui_PRIVATE_INCLUDE_DIRS)
     set(ENVIO_XDG_ACTIVATION_READY ON)
   endif()
 endif()

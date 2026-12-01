@@ -53,7 +53,7 @@ xdg_activation_v1* bindActivation(wl_display* display)
 bool envioWaylandActivate(QWindow* window, const QByteArray& token)
 {
     if (window == nullptr || token.isEmpty()
-        || QGuiApplication::platformName() != QStringLiteral("wayland")) {
+        || !QGuiApplication::platformName().startsWith(QStringLiteral("wayland"))) {
         return false;
     }
     QPlatformNativeInterface* native = QGuiApplication::platformNativeInterface();
