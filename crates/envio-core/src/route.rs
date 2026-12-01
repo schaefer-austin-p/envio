@@ -34,7 +34,7 @@ fn is_key(key: &str) -> bool {
 /// malformed key or anything trailing the key (query, fragment, slash).
 /// The scheme and the `inbox` word match in any case, the key does not.
 pub fn parse_link(link: &str) -> Option<Route> {
-    let rest = strip_prefix_ignore_case(link.trim(), SCHEME)?;
+    let rest = strip_prefix_ignore_case(link, SCHEME)?;
     let key = strip_prefix_ignore_case(rest, INBOX)?;
     is_key(key).then(|| Route::Inbox {
         account: key.to_owned(),
@@ -67,7 +67,6 @@ mod tests {
         assert_eq!(parse_link("envio://inbox/1700"), inbox("1700"));
         assert_eq!(parse_link("envio://inbox/1700-2"), inbox("1700-2"));
         assert_eq!(parse_link("ENVIO://Inbox/1700"), inbox("1700"));
-        assert_eq!(parse_link("  envio://inbox/1700\n"), inbox("1700"));
     }
 
     #[test]
@@ -89,6 +88,8 @@ mod tests {
             "envio://inbox/1700/",
             "envio://inbox/1700?x=1",
             "envio://inbox/1700#top",
+            "envio://inbox/1700\n",
+            " envio://inbox/1700",
             "envio://inbox/../etc",
             "envio://inbox/17 00",
             "envio://inbox/abc",

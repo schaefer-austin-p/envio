@@ -9,8 +9,10 @@
 //! by a remote sender. The push service wraps a remote `data` object as
 //! `message`, so a message carrying `message` never takes the local path;
 //! a sender who can shape the top level of the input beyond that could
-//! still show up to 200 characters of summary and body on an Envio card
-//! (never an action, never other fields). The spec's 9b "Threats this
+//! still show up to 200 characters of summary and body on an Envio card,
+//! and name an account's Inbox as the tap's target (the one action a card
+//! may carry besides the generic one; it only navigates inside the app).
+//! Never other fields or any other action. The spec's 9b "Threats this
 //! design accepts" lists this; 9b decides whether to close it.
 
 use serde_json::{Map, Value, json};
@@ -93,7 +95,8 @@ fn short(value: Option<&Value>) -> Option<String> {
     Some(value?.as_str()?.chars().take(MAX_TEXT).collect())
 }
 
-/// A marked local notification: summary, body, tag and count only.
+/// A marked local notification: summary, body, tag, count and the Inbox
+/// action (`inbox_action`) only.
 fn local(input: &Map<String, Value>) -> Option<Value> {
     let notification = input.get("notification")?;
     let card_in = notification.get("card")?;
@@ -194,6 +197,54 @@ mod tests {
         ] {
             assert_eq!(card(bad), json!([OPEN_ENVIO]), "{bad}");
         }
+    }
+
+    fn action_of(input: &Value) -> Value {
+        run(&input.to_string())["notification"]["card"]["actions"].clone()
+    }
+
+    #[test]
+    fn the_mark_is_needed_for_an_inbox_action() {
+        let card = json!({"summary": "a", "body": "b", "actions": ["envio://inbox/1700"]});
+        let generic = json!([OPEN_ENVIO]);
+        // No mark at all: the generic card, with the generic action.
+        assert_eq!(action_of(&json!({"notification": {"card": card}})), generic);
+        // The mark must be the boolean true.
+        for mark in [json!(false), json!("true"), json!(1), Value::Null] {
+            let input = json!({"envio_local": mark, "notification": {"card": card}});
+            assert_eq!(action_of(&input), generic, "{mark}");
+        }
+        let marked = json!({"envio_local": true, "notification": {"card": card}});
+        assert_eq!(action_of(&marked), json!(["envio://inbox/1700"]));
+    }
+
+    #[test]
+    fn only_a_well_formed_string_action_is_taken() {
+        let generic = json!([OPEN_ENVIO]);
+        let with = |actions: Value| {
+            action_of(&json!({"envio_local": true, "notification": {"card": {
+                "summary": "a", "body": "b", "actions": actions}}}))
+        };
+        assert_eq!(with(json!([5])), generic);
+        assert_eq!(with(json!([null])), generic);
+        assert_eq!(with(json!([["envio://inbox/1"]])), generic);
+        assert_eq!(with(json!("envio://inbox/1")), generic);
+        assert_eq!(with(json!([])), generic);
+        assert_eq!(with(json!({})), generic);
+        for bad in [
+            "ENVIO://inbox/1",
+            "envio://INBOX/1",
+            "envio://inbox/1\n",
+            " envio://inbox/1",
+            "envio://inbox/\u{0661}",
+        ] {
+            assert_eq!(with(json!([bad])), generic, "{bad:?}");
+        }
+        let at = |n: usize| with(json!([format!("envio://inbox/{}", "1".repeat(n))]));
+        assert_ne!(at(40), generic);
+        assert_eq!(at(41), generic);
+        assert_ne!(at(1), generic);
+        assert_eq!(at(0), generic);
     }
 
     #[test]
