@@ -5,6 +5,65 @@ All notable changes to Envio are listed here. The format follows
 
 ## [Unreleased]
 
+Release milestone:
+https://code.austinschaefer.com/schaefera/envio/milestone/18
+
+### Added
+
+- Microsoft accounts. Add account starts by asking where your mail lives:
+  Outlook.com, Microsoft 365, iCloud, Gmail, Yahoo or Other (#382).
+  Microsoft accounts sign in on Microsoft's own page in the browser, with
+  no password typed into Envio (#219). Outlook.com, Hotmail, Live and MSN
+  accounts sync and send through Microsoft Graph, since Microsoft's IMAP
+  server refuses them even after a sign-in. Such an address typed under
+  "Other" goes to the same sign-in (#384). iCloud, Gmail and Yahoo lead to
+  a sign-in step that says they need an app password.
+- A custom domain whose mail is hosted on Microsoft 365 is recognised from
+  its DNS (MX) records after Continue, and the email step offers "Sign in
+  with Microsoft" while keeping "Set up manually" (#384). The lookup sends
+  only the part of the address after the @, and the setup note now names
+  DNS as one of the places Envio asks.
+- An Outlook.com account added in 0.3.0 or earlier, shown there as not
+  supported, offers "Update sign-in", which moves it to Graph (#342). A
+  message held in the Outbox for a Microsoft sign-in can be edited (#335).
+- A visible Refresh button in the top bar, for when the pull gesture is
+  hard to use (#449). Pulling the list now shows whether letting go will
+  refresh (#125).
+- The All tab shows offline and sync-stopped accounts, so an offline
+  account scrolled out of the tab bar is still visible (#127).
+- Compose shows "Draft saved HH:MM" and "Plain text" in its footer (#352),
+  and closing it after you have written something asks whether to keep
+  or discard the draft (#85).
+- On the phone, Settings > Appearance > Fullscreen hides the indicator
+  bar (#383).
+- The two-pane layout has a draggable splitter for the list, and on very
+  wide windows the folder drawer becomes a third column (#192).
+- On the desktop: new-mail notifications through the desktop's
+  notification service, and clicking one opens that account's Inbox
+  (#433, #435).
+
+### Changed
+
+- Microsoft addresses are no longer refused when you add an account
+  (0.3.0, #381); they sign in as above.
+- Toasts are a compact centred pill (#353), list rows have a lighter rule
+  between them (#72), the wizard's step counter has a segment bar (#430),
+  and the shortcuts dialog draws its keys as keycaps (#434, #438).
+- The reader's images and font clamp follow the pane width in the
+  two-pane layout (#192).
+- The saved look, dark mode and Fullscreen apply from the first frame at
+  startup, without a flash of the defaults (#463).
+- Rounded frame corners are drawn only when the window fills a Lomiri
+  screen, so a windowed app has no corner gaps (#348).
+- Very large folders no longer stall the app: Load older is queued and the
+  check for unlabelled mail uses an index (#399).
+
+### Fixed
+
+- A message row no longer keeps its highlight after a touch scroll (#397).
+- Edit on an Outbox message that can no longer be edited closes the empty
+  compose page and says why (#405).
+
 ## [0.3.0] - 2026-11-20
 
 Release milestone:
