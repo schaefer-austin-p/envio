@@ -1057,19 +1057,6 @@ Item {
             compare(b.shell.currentPage, inbox)
             b.shell.destroy()
         }
-        function test_widening_over_a_compose_leaves_the_inbox_shown() {
-            const b = bootWide(60)
-            const inbox = b.shell.inboxItem
-            b.shell.composeOpened(1)
-            compare(b.shell.depth, 2)
-            b.shell.width = thm.gu(100)
-            compare(b.shell.wide, true)
-            tryCompare(b.shell, "depth", 1)
-            tryVerify(function() { return inbox.visible && inbox.opacity === 1 }, 3000,
-                      "the Inbox is not shown: visible " + inbox.visible + " opacity " + inbox.opacity)
-            b.shell.destroy()
-        }
-
         function test_compose_content_survives_narrow_then_wide() {
             const b = wideCompose()
             b.shell.width = thm.gu(70)

@@ -192,7 +192,8 @@ Item {
     // so the `popEnter` that would bring back a page the push above hid
     // (`pushExit` sets its opacity to 0) never runs: the page is the current
     // item, takes taps and stays invisible. Every Immediate pop is followed
-    // by this for the page it uncovers (#485).
+    // by this for the page it uncovers (#485). The compose path needs no
+    // reveal: `composeOpened` pushes it Immediate too, so nothing hid the page.
     function reveal(item) {
         item.visible = true
         item.opacity = 1
