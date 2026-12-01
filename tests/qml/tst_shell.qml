@@ -1040,6 +1040,36 @@ Item {
             b.shell.destroy()
         }
 
+        // Widening pops the reader or compose with no transition. The reader's
+        // push hid the Inbox (pushExit, opacity 0) and an Immediate pop runs no
+        // popEnter, so the list under the pane must be shown by hand (#485).
+        function test_widening_over_a_reader_leaves_the_inbox_shown() {
+            const b = bootWide(60)
+            const inbox = b.shell.inboxItem
+            b.shell.openMessageFromRow(7)
+            compare(b.shell.depth, 2)
+            tryVerify(function() { return inbox.opacity === 0 || !inbox.visible })
+            b.shell.width = thm.gu(100)
+            compare(b.shell.wide, true)
+            tryCompare(b.shell, "depth", 1)
+            tryVerify(function() { return inbox.visible && inbox.opacity === 1 }, 3000,
+                      "the Inbox is not shown: visible " + inbox.visible + " opacity " + inbox.opacity)
+            compare(b.shell.currentPage, inbox)
+            b.shell.destroy()
+        }
+        function test_widening_over_a_compose_leaves_the_inbox_shown() {
+            const b = bootWide(60)
+            const inbox = b.shell.inboxItem
+            b.shell.composeOpened(1)
+            compare(b.shell.depth, 2)
+            b.shell.width = thm.gu(100)
+            compare(b.shell.wide, true)
+            tryCompare(b.shell, "depth", 1)
+            tryVerify(function() { return inbox.visible && inbox.opacity === 1 }, 3000,
+                      "the Inbox is not shown: visible " + inbox.visible + " opacity " + inbox.opacity)
+            b.shell.destroy()
+        }
+
         function test_compose_content_survives_narrow_then_wide() {
             const b = wideCompose()
             b.shell.width = thm.gu(70)
