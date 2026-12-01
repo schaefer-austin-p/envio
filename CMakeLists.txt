@@ -49,8 +49,65 @@ if(ENVIO_WERROR)
   target_compile_options(envio_notify PRIVATE -Werror)
 endif()
 
+# Native xdg-activation-v1 for the notification click (qt/wayland_activate.cpp):
+# Qt 5.15 has no API for the token. Needs wayland-scanner, wayland-client and
+# wayland-protocols' xdg-activation XML; without them (the click build) the
+# file compiles to a stub and nothing changes. Desktop only.
+option(ENVIO_XDG_ACTIVATION "Use xdg-activation-v1 on Wayland when its build tools are there" ON)
+set(ENVIO_XDG_ACTIVATION_READY OFF)
+if(ENVIO_XDG_ACTIVATION)
+  find_package(PkgConfig QUIET)
+  find_program(ENVIO_WAYLAND_SCANNER wayland-scanner)
+  if(PkgConfig_FOUND)
+    pkg_check_modules(WAYLAND_CLIENT QUIET IMPORTED_TARGET wayland-client)
+    pkg_get_variable(ENVIO_WAYLAND_PROTOCOLS_DIR wayland-protocols pkgdatadir)
+  endif()
+  set(ENVIO_XDG_ACTIVATION_XML "${ENVIO_WAYLAND_PROTOCOLS_DIR}/staging/xdg-activation/xdg-activation-v1.xml")
+  # Qt's private GUI headers too: Qt5GuiConfig sets Qt5Gui_PRIVATE_INCLUDE_DIRS
+  # even when qtbase5-private-dev is missing, so look for the header itself.
+  find_package(Qt5 5.15 QUIET COMPONENTS Gui)
+  find_path(ENVIO_QPA_NATIVE_IFACE qpa/qplatformnativeinterface.h
+    PATHS ${Qt5Gui_PRIVATE_INCLUDE_DIRS} NO_DEFAULT_PATH)
+  if(ENVIO_WAYLAND_SCANNER AND WAYLAND_CLIENT_FOUND AND EXISTS "${ENVIO_XDG_ACTIVATION_XML}"
+      AND ENVIO_QPA_NATIVE_IFACE)
+    set(ENVIO_XDG_ACTIVATION_READY ON)
+  endif()
+endif()
+message(STATUS "xdg-activation-v1 for notification clicks: ${ENVIO_XDG_ACTIVATION_READY}")
+
+add_library(envio_wayland OBJECT qt/wayland_activate.cpp)
+target_link_libraries(envio_wayland PUBLIC Qt5::Core Qt5::Gui)
+target_compile_definitions(envio_wayland PRIVATE QT_NO_CAST_FROM_ASCII QT_NO_CAST_TO_ASCII QT_NO_KEYWORDS)
+target_compile_options(envio_wayland PRIVATE -Wall -Wextra -Wpedantic -Wshadow -Wconversion
+  -Wold-style-cast -Wnon-virtual-dtor -Woverloaded-virtual -Wformat=2)
+if(ENVIO_WERROR)
+  target_compile_options(envio_wayland PRIVATE -Werror)
+endif()
+if(ENVIO_XDG_ACTIVATION_READY)
+  enable_language(C)
+  set(_gen "${CMAKE_CURRENT_BINARY_DIR}/wayland-gen")
+  file(MAKE_DIRECTORY "${_gen}")
+  add_custom_command(
+    OUTPUT "${_gen}/xdg-activation-v1-client-protocol.h" "${_gen}/xdg-activation-v1-protocol.c"
+    COMMAND "${ENVIO_WAYLAND_SCANNER}" client-header "${ENVIO_XDG_ACTIVATION_XML}"
+      "${_gen}/xdg-activation-v1-client-protocol.h"
+    COMMAND "${ENVIO_WAYLAND_SCANNER}" private-code "${ENVIO_XDG_ACTIVATION_XML}"
+      "${_gen}/xdg-activation-v1-protocol.c"
+    DEPENDS "${ENVIO_XDG_ACTIVATION_XML}")
+  # Generated C, built apart so the C++ warning set does not apply to it.
+  add_library(envio_xdg_activation_proto STATIC "${_gen}/xdg-activation-v1-protocol.c")
+  set_target_properties(envio_xdg_activation_proto PROPERTIES POSITION_INDEPENDENT_CODE ON)
+  target_include_directories(envio_xdg_activation_proto PUBLIC "${_gen}")
+  target_link_libraries(envio_xdg_activation_proto PUBLIC PkgConfig::WAYLAND_CLIENT)
+  find_package(Qt5 5.15 REQUIRED COMPONENTS Gui)
+  target_compile_definitions(envio_wayland PRIVATE ENVIO_XDG_ACTIVATION)
+  target_link_libraries(envio_wayland PUBLIC envio_xdg_activation_proto Qt5::GuiPrivate)
+  # The generated header is needed before the C++ compiles.
+  target_sources(envio_wayland PRIVATE "${_gen}/xdg-activation-v1-client-protocol.h")
+endif()
+
 add_executable(envio qt/main.cpp qml/qml.qrc qml/bindle/bindle.qrc)
-target_link_libraries(envio PRIVATE envio_qml envio_postal envio_notify Qt5::Core Qt5::Gui Qt5::Qml Qt5::Quick Qt5::QuickControls2)
+target_link_libraries(envio PRIVATE envio_qml envio_postal envio_notify envio_wayland Qt5::Core Qt5::Gui Qt5::Qml Qt5::Quick Qt5::QuickControls2)
 target_compile_options(envio PRIVATE -Wall -Wextra -Wpedantic -Wshadow -Wconversion
   -Wold-style-cast -Wnon-virtual-dtor -Woverloaded-virtual -Wformat=2)
 target_compile_definitions(envio PRIVATE QT_NO_CAST_FROM_ASCII QT_NO_CAST_TO_ASCII
@@ -64,7 +121,7 @@ endif()
 if(ENVIO_QMLTEST)
   find_package(Qt5 5.15 REQUIRED COMPONENTS QuickTest Network)
   add_executable(envio-qmltest tests/qml/main.cpp)
-  target_link_libraries(envio-qmltest PRIVATE envio_qml envio_postal envio_notify Qt5::Core Qt5::Gui Qt5::Qml Qt5::Quick
+  target_link_libraries(envio-qmltest PRIVATE envio_qml envio_postal envio_notify envio_wayland Qt5::Core Qt5::Gui Qt5::Qml Qt5::Quick
     Qt5::QuickTest Qt5::Network)
 endif()
 
@@ -73,7 +130,7 @@ endif()
 option(ENVIO_NOTIFYTEST "Build envio-notifytest, the D-Bus test of qt/notify.cpp" OFF)
 if(ENVIO_NOTIFYTEST)
   add_executable(envio-notifytest tests/notify/main.cpp)
-  target_link_libraries(envio-notifytest PRIVATE envio_notify Qt5::Core Qt5::Gui Qt5::DBus)
+  target_link_libraries(envio-notifytest PRIVATE envio_notify envio_wayland Qt5::Core Qt5::Gui Qt5::DBus)
 endif()
 
 # po/*.po -> share/locale/<lang>/LC_MESSAGES/envio.aps.mo

@@ -27,6 +27,8 @@
 #include <QtGui/QGuiApplication>
 #include <QtGui/QWindow>
 
+#include "wayland_activate.h"
+
 namespace {
 
 const char kService[] = "org.freedesktop.Notifications";
@@ -261,13 +263,13 @@ void envio_notify_send(const Card* card)
         Qt::QueuedConnection);
 }
 
-// Best effort: Wayland may refuse to raise a window without a token. The
-// server's xdg-activation token (empty: none) reaches this boundary but is
-// unused until native xdg_activation_v1 lands: Qt 5.15 reads no environment
-// variable for it, and setting one would leak a stale single-use token to
-// child processes. Only a minimised window is restored; a maximised or
-// fullscreen one stays as it is.
-void envio_activate_window(const char* /* token */, int /* tokenLen */)
+// Best effort: Wayland refuses to raise a window without a token. The
+// server's xdg-activation token (empty: none) goes to the compositor through
+// wayland_activate.cpp: Qt 5.15 reads no environment variable for it, and
+// setting one would leak a stale single-use token to child processes. Only
+// a minimised window is restored; a maximised or fullscreen one stays as it
+// is.
+void envio_activate_window(const char* token, int tokenLen)
 {
     QWindow* window = mainWindow();
     if (window == nullptr) {
@@ -277,6 +279,7 @@ void envio_activate_window(const char* /* token */, int /* tokenLen */)
         window->setWindowStates(window->windowStates() & ~Qt::WindowMinimized);
         window->show();
     }
+    envioWaylandActivate(window, QByteArray(token, tokenLen));
     window->raise();
     window->requestActivate();
 }
