@@ -8,6 +8,7 @@ pub mod logging;
 pub mod oauth_tokens;
 pub mod paths;
 pub mod problem;
+pub mod route;
 pub mod secrets;
 pub mod servers;
 mod startup;

@@ -121,6 +121,7 @@ Item {
             source: "provider", needsConfirm: false })
     }
     function oauthRedirect(url) { record("oauthRedirect", [url]) }
+    function openLink(link) { record("openLink", [link]) }
     function confirmOAuth(accept) { record("confirmOAuth", [accept]) }
     function cancelOAuth() { record("cancelOAuth", []) }
     function connect(setupJson, password, serversConfirmed) {

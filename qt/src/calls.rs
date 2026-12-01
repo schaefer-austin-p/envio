@@ -106,6 +106,17 @@ impl qobject::EnvioCore {
         });
     }
 
+    /// A link the platform handed to the app (a tapped card's
+    /// `envio://inbox/<account>`). Only a link `envio_core::route` knows
+    /// does anything; the rest is ignored.
+    pub fn open_link(&self, link: &QString) {
+        if let Some(envio_core::route::Route::Inbox { account }) =
+            envio_core::route::parse_link(&s(link))
+        {
+            crate::open_route::open_inbox(&account);
+        }
+    }
+
     pub fn confirm_oauth(self: Pin<&mut Self>, accept: bool) {
         self.send_command(Command::ConfirmOAuth { accept });
     }

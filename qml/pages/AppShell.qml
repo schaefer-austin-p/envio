@@ -411,6 +411,12 @@ Item {
         if (stack.depth > 1) {
             retireReader()
             stack.pop(null, StackView.Immediate)
+            // An Immediate pop runs no popEnter, and the push of the page
+            // above ran the Inbox's pushExit (opacity 0): without this the
+            // Inbox stays invisible, though it is the current item and
+            // takes taps. `toStack` does the same for the pages it pushes.
+            inboxItem.visible = true
+            inboxItem.opacity = 1
         }
         if (core.openMessage > 0) core.setOpenMessage(0)
         inboxItem.showAccount(key)
@@ -525,6 +531,36 @@ Item {
     }
     // For tests: where a redirect is offered.
     readonly property alias redirectUri: redirects
+
+    // A tapped new-mail card arrives as an `envio:` link (`envio://inbox/<account>`),
+    // as an argument when it started the app, else from the URL dispatcher.
+    // QML only forwards the string: the core parses it, ignores what it does
+    // not know, and answers with openInboxRequested. It waits until the core
+    // is up (the answer has no listener before).
+    property string pendingLink: ""
+    function openLink(link) {
+        pendingLink = link
+        sendPendingLink()
+    }
+    function sendPendingLink() {
+        if (pendingLink === "" || !core.ready) return
+        const link = pendingLink
+        pendingLink = ""
+        core.openLink(link)
+    }
+    Connections {
+        target: root.core
+        function onReadyChanged() { root.sendPendingLink() }
+    }
+    Platform.Uri {
+        id: appLinks
+        objectName: "appLinkUri"
+        schemes: ["envio"]
+        sourceFile: links.sourceFile
+        onOpened: function(uri) { root.openLink(uri) }
+    }
+    // For tests: where a link is offered.
+    readonly property alias appLinkUri: appLinks
 
     // The page that leaves is hidden at once; the new one slides in a little
     // and fades in. The style's own transitions keep both pages (whose roots

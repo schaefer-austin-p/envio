@@ -39,6 +39,7 @@ pub use drafts_server::{EARLIER_MAX, ServerCopy, ServerDelete};
 pub use error::{Result, StoreError};
 pub use folders::{Folder, FolderId, FolderRole, SyncState};
 pub use graph_map::{Allocation, GraphFolder, GraphMap, MapRow, MetaChange, Upserted};
+pub use ids::is_key as is_account_key;
 pub use invites::{InviteAnswer, forget_invite, load_invites, record_invite};
 pub use journal::{Action, ActionKind, Journal, MessageRef};
 pub use journal_replay::{SkipReason, Skipped};

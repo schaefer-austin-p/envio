@@ -15,7 +15,7 @@ pub(crate) fn fresh_key(now_ms: i64, taken: impl Fn(&str) -> bool) -> String {
 
 /// Whether `key` has the shape `fresh_key` makes. Anything else (a path,
 /// `..`, an empty string) is refused before it reaches the file system.
-pub(crate) fn is_key(key: &str) -> bool {
+pub fn is_key(key: &str) -> bool {
     !key.is_empty()
         && key
             .bytes()
