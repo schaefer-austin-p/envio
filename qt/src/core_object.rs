@@ -286,6 +286,9 @@ pub mod qobject {
         #[cxx_name = "oauthRedirect"]
         fn oauth_redirect(self: Pin<&mut EnvioCore>, url: &QString);
         #[qinvokable]
+        #[cxx_name = "openLink"]
+        fn open_link(self: &EnvioCore, link: &QString);
+        #[qinvokable]
         #[cxx_name = "confirmOAuth"]
         fn confirm_oauth(self: Pin<&mut EnvioCore>, accept: bool);
         #[qinvokable]

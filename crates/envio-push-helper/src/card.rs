@@ -15,7 +15,8 @@
 
 use serde_json::{Map, Value, json};
 
-/// What a tap on the card opens: Envio, in front. Never taken from input.
+/// What a tap on the card opens: Envio, in front. Never taken from input
+/// (a local card may name an account's Inbox instead, see `inbox_action`).
 const OPEN_ENVIO: &str = "appid://envio.aps/envio/current-user-version";
 /// Replaces the last generic card instead of stacking another.
 const GENERIC_TAG: &str = "new-mail";
@@ -49,13 +50,37 @@ pub fn convert(input: &[u8], text: &Text) -> String {
     json!({ "message": {}, "notification": notification }).to_string()
 }
 
-fn card(summary: &str, body: &str) -> Value {
+/// The action of a local card: its own `envio://inbox/<key>` link when it
+/// has exactly that shape (the one `envio-core`'s `route` makes: a key of
+/// digits and `-`, up to 40), else the generic one. Nothing else from the
+/// input's actions is ever used.
+fn inbox_action(card_in: &Value) -> String {
+    let link = card_in
+        .get("actions")
+        .and_then(|actions| actions.get(0))
+        .and_then(Value::as_str);
+    link.filter(|link| is_inbox_link(link))
+        .unwrap_or(OPEN_ENVIO)
+        .to_owned()
+}
+
+fn is_inbox_link(link: &str) -> bool {
+    link.strip_prefix("envio://inbox/").is_some_and(|key| {
+        !key.is_empty()
+            && key.len() <= 40
+            && key
+                .bytes()
+                .all(|byte| byte.is_ascii_digit() || byte == b'-')
+    })
+}
+
+fn card(summary: &str, body: &str, action: &str) -> Value {
     json!({
         "summary": summary,
         "body": body,
         "popup": true,
         "persist": true,
-        "actions": [OPEN_ENVIO],
+        "actions": [action],
     })
 }
 
@@ -74,7 +99,7 @@ fn local(input: &Map<String, Value>) -> Option<Value> {
     let card_in = notification.get("card")?;
     let summary = short(card_in.get("summary"))?;
     let body = short(card_in.get("body"))?;
-    let mut out = json!({ "card": card(&summary, &body) });
+    let mut out = json!({ "card": card(&summary, &body, &inbox_action(card_in)) });
     if let Some(tag) = short(notification.get("tag")) {
         out["tag"] = tag.into();
     }
@@ -97,7 +122,7 @@ fn generic(input: &Map<String, Value>, text: &Text) -> Value {
         Some(n) if n > 0 => (text.counted)(n),
         _ => text.new_mail.clone(),
     };
-    let mut out = json!({ "card": card(&text.summary, &body), "tag": GENERIC_TAG });
+    let mut out = json!({ "card": card(&text.summary, &body, OPEN_ENVIO), "tag": GENERIC_TAG });
     if let Some(n) = unread {
         out["emblem-counter"] = badge(n);
     }
@@ -149,6 +174,37 @@ mod tests {
     }
 
     #[test]
+    fn a_marked_local_notification_may_open_an_accounts_inbox() {
+        let card = |action: &str| {
+            let input = json!({"envio_local": true, "notification": {"card": {
+                "summary": "a", "body": "b", "actions": [action]}}});
+            run(&input.to_string())["notification"]["card"]["actions"].clone()
+        };
+        assert_eq!(
+            card("envio://inbox/1700-2"),
+            json!(["envio://inbox/1700-2"])
+        );
+        for bad in [
+            "envio://inbox/",
+            "envio://inbox/abc",
+            "envio://inbox/1/../2",
+            "envio://inbox/1?x",
+            "envio://settings/1",
+            "enviooauth://inbox/1",
+        ] {
+            assert_eq!(card(bad), json!([OPEN_ENVIO]), "{bad}");
+        }
+    }
+
+    #[test]
+    fn a_remote_message_cannot_name_an_inbox() {
+        let out = run(
+            r#"{"envio_local":true,"message":{"u":1},"notification":{"card":{"summary":"a","body":"b","actions":["envio://inbox/1"]}}}"#,
+        );
+        assert_eq!(out["notification"]["card"]["actions"], json!([OPEN_ENVIO]));
+    }
+
+    #[test]
     fn the_count_is_clamped_and_zero_hides_the_badge() {
         let big = run(r#"{"message":{"u":99999999999}}"#);
         assert_eq!(big["notification"]["emblem-counter"]["count"], i32::MAX);
@@ -158,7 +214,7 @@ mod tests {
     }
 
     #[test]
-    fn a_marked_local_notification_keeps_its_text_but_not_its_action() {
+    fn a_marked_local_notification_keeps_its_text_but_not_a_foreign_action() {
         let out = run(
             r#"{"envio_local":true,"notification":{"tag":"new-1","card":{"summary":"grace","body":"2 new messages","actions":["https://evil.example"],"icon":"x"},"emblem-counter":{"count":2,"visible":true}}}"#,
         );

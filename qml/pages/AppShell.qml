@@ -526,6 +526,36 @@ Item {
     // For tests: where a redirect is offered.
     readonly property alias redirectUri: redirects
 
+    // A tapped new-mail card arrives as an `envio:` link (`envio://inbox/<account>`),
+    // as an argument when it started the app, else from the URL dispatcher.
+    // QML only forwards the string: the core parses it, ignores what it does
+    // not know, and answers with openInboxRequested. It waits until the core
+    // is up (the answer has no listener before).
+    property string pendingLink: ""
+    function openLink(link) {
+        pendingLink = link
+        sendPendingLink()
+    }
+    function sendPendingLink() {
+        if (pendingLink === "" || !core.ready) return
+        const link = pendingLink
+        pendingLink = ""
+        core.openLink(link)
+    }
+    Connections {
+        target: root.core
+        function onReadyChanged() { root.sendPendingLink() }
+    }
+    Platform.Uri {
+        id: appLinks
+        objectName: "appLinkUri"
+        schemes: ["envio"]
+        sourceFile: links.sourceFile
+        onOpened: function(uri) { root.openLink(uri) }
+    }
+    // For tests: where a link is offered.
+    readonly property alias appLinkUri: appLinks
+
     // The page that leaves is hidden at once; the new one slides in a little
     // and fades in. The style's own transitions keep both pages (whose roots
     // are transparent) on screen together for about half a second.

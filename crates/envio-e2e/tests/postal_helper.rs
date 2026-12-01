@@ -39,10 +39,7 @@ fn the_helper_keeps_the_text_of_a_local_alert() {
     assert_eq!(n["card"]["body"], "Lunch?");
     assert_eq!(n["card"]["popup"], true);
     assert_eq!(n["card"]["persist"], true);
-    assert_eq!(
-        n["card"]["actions"],
-        json!(["appid://envio.aps/envio/current-user-version"])
-    );
+    assert_eq!(n["card"]["actions"], json!(["envio://inbox/1700"]));
     assert_eq!(n["tag"], "new-1700");
     assert!(out.get("message").is_some());
 }

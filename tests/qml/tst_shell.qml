@@ -191,6 +191,43 @@ Item {
             b.shell.destroy()
         }
 
+        function test_an_app_link_offered_to_the_uri_item_reaches_the_core() {
+            const b = boot()
+            tryVerify(function() { return b.shell.depth === 1 })
+            b.shell.appLinkUri.offer("envio://inbox/1700")
+            compare(b.core.called("openLink").length, 1)
+            compare(b.core.called("openLink")[0].args[0], "envio://inbox/1700")
+            // A garbage link of the scheme is the core's to ignore; other
+            // schemes never reach it.
+            b.shell.appLinkUri.offer("envio://nonsense")
+            compare(b.core.called("openLink").length, 2)
+            b.shell.appLinkUri.offer("https://example.org/")
+            b.shell.appLinkUri.offer("enviooauth:/cb?code=abc")
+            b.shell.appLinkUri.offer("")
+            compare(b.core.called("openLink").length, 2)
+            b.shell.destroy()
+        }
+        function test_an_app_link_from_the_command_line_waits_for_the_core() {
+            const c = coreComponent.createObject(root)
+            c.accounts.append(ann)
+            const s = shellComponent.createObject(root, {
+                theme: thm, core: c, accounts: c.accounts, folders: c.folders,
+                messages: c.messages, outbox: c.outbox, suggestions: c.suggestions,
+                searchResults: c.searchResults
+            })
+            // Not ready yet: the cold start has the link before the core.
+            s.appLinkUri.offer("envio://inbox/1700")
+            compare(c.called("openLink").length, 0)
+            c.ready = true
+            compare(c.called("openLink").length, 1)
+            compare(c.called("openLink")[0].args[0], "envio://inbox/1700")
+            // Sent once, not again on a later ready.
+            c.ready = false
+            c.ready = true
+            compare(c.called("openLink").length, 1)
+            s.destroy()
+        }
+
         function test_mailto_waits_for_the_inbox_not_the_wizard() {
             const b = boot(false)
             tryVerify(function() { return b.shell.depth === 1 })
