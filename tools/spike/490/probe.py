@@ -148,7 +148,8 @@ def session():
                 new = exists_of([l], exists)
                 if new > exists:
                     log("exists", exists=new, delta=new - exists)
-                    postal(new - exists)
+                    if os.environ.get("PROBE_POSTAL", "1") == "1":
+                        postal(new - exists)
                 exists = new
             if now - last_hb >= HEARTBEAT - 1:
                 last_hb = now
