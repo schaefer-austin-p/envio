@@ -17,6 +17,7 @@ use envio_net::Credentials;
 use envio_store::{Bodies, Db, Folder, FolderRole, Journal, ListRef, Outbox};
 use envio_sync::Schedule;
 use envio_sync::driver::Local;
+use envio_sync::newmail::Restored;
 use tempfile::TempDir;
 
 /// One Stalwart user per test (up.sh creates them), so tests run in
@@ -52,6 +53,7 @@ pub struct Store {
     pub journal: Journal,
     pub outbox: Outbox,
     pub schedule: Schedule,
+    pub restored: Restored,
     pub account: String,
 }
 
@@ -64,6 +66,7 @@ impl Store {
             journal: Journal::open(&dir.path().join("journal")).unwrap(),
             outbox: Outbox::open(&dir.path().join("outbox")).unwrap(),
             schedule: Schedule::default(),
+            restored: Restored::default(),
             account: account.to_owned(),
             dir,
         }
@@ -76,6 +79,7 @@ impl Store {
             journal: &mut self.journal,
             outbox: &self.outbox,
             schedule: &mut self.schedule,
+            restored: &mut self.restored,
         }
     }
 

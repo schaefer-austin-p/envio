@@ -5,7 +5,11 @@ mod support;
 use envio_mime::Address;
 use envio_net::NetError;
 use envio_net::imap::{Flag, MessageFlags, Role};
-use envio_sync::driver::{Options, Synced, sync_folder, sync_folder_as, sync_folders};
+use envio_store::ActionKind;
+use envio_sync::UNDO_MS;
+use envio_sync::driver::{
+    Options, Synced, record, replay, sync_folder, sync_folder_as, sync_folders, undo,
+};
 use support::fake::{FakeServer, NOW_MS, NOW_SECS};
 use support::local::{ACCOUNT, Store};
 
@@ -202,4 +206,108 @@ async fn the_first_of_several_from_addresses_is_the_sender() {
     assert_eq!(got.new_mail.count, 0);
     let got = after_from("a@x.org, b@y.org", &[]).await;
     assert_eq!(got.new_mail.first, Some(("a@x.org".into(), "Hi".into())));
+}
+
+/// Moves the one cached message of `from` to `to` at `at`, and replays
+/// the move once its Undo window is over.
+async fn move_cached(
+    server: &mut FakeServer,
+    store: &mut Store,
+    (from, to): (&str, &str),
+    at: i64,
+) {
+    let folder = store.folder(from).id;
+    let uid = store.db.uids(folder).unwrap()[0];
+    let id = store.db.message_at(folder, uid).unwrap().unwrap().id;
+    let kind = ActionKind::Move { to: to.into() };
+    record(&mut store.local(), id, kind, at).unwrap();
+    let replayed = replay(server, &mut store.local(), ACCOUNT, at + UNDO_MS)
+        .await
+        .unwrap();
+    assert_eq!(replayed.done, 1);
+}
+
+/// An unread message archived, then moved back into the Inbox: the server
+/// gives it a new Inbox UID, still unseen, from a known sender.
+async fn moved_back(server: &mut FakeServer) -> Store {
+    server.add_folder("Archive", Some(Role::Archive));
+    server.deliver_id("INBOX", "a");
+    let mut store = Store::new();
+    sync(server, &mut store, "INBOX").await;
+    move_cached(server, &mut store, ("INBOX", "Archive"), NOW_MS).await;
+    sync(server, &mut store, "INBOX").await;
+    sync(server, &mut store, "Archive").await;
+    move_cached(server, &mut store, ("Archive", "INBOX"), NOW_MS + UNDO_MS).await;
+    store
+}
+
+#[tokio::test]
+async fn mail_moved_back_into_the_inbox_is_not_new() {
+    let mut server = FakeServer::new();
+    let mut store = moved_back(&mut server).await;
+    server.deliver_id("INBOX", "b");
+    let got = sync(&mut server, &mut store, "INBOX").await.new_mail;
+    assert_eq!(got.count, 1, "only b is new");
+    assert_eq!(got.first, Some(("Ada".into(), "About b".into())));
+}
+
+#[tokio::test]
+async fn mail_moved_back_stays_quiet_when_the_inbox_sync_is_cut_and_retried() {
+    let mut server = FakeServer::new();
+    let mut store = moved_back(&mut server).await;
+    server.fail_on("fetch_summaries", NetError::Timeout);
+    let id = store.folder("INBOX").id;
+    let cut = sync_folder(&mut server, &mut store.local(), id, NOW_MS, Some(30), None).await;
+    assert!(cut.is_err());
+    server.clear_failures();
+    let retried = sync(&mut server, &mut store, "INBOX").await;
+    assert_eq!(retried.new_mail.count, 0);
+}
+
+#[tokio::test]
+async fn an_undone_delete_is_not_new_mail() {
+    let mut server = FakeServer::new();
+    server.add_folder("Trash", Some(Role::Trash));
+    server.deliver_id("INBOX", "a");
+    let mut store = Store::new();
+    sync(&mut server, &mut store, "INBOX").await;
+    let inbox = store.folder("INBOX").id;
+    let id = store.db.message_at(inbox, 1).unwrap().unwrap().id;
+    let taken = record(&mut store.local(), id, ActionKind::Delete, NOW_MS).unwrap();
+    assert!(undo(&mut store.local(), &taken).unwrap());
+    let replayed = replay(&mut server, &mut store.local(), ACCOUNT, NOW_MS + UNDO_MS)
+        .await
+        .unwrap();
+    assert_eq!(replayed.done, 0);
+    server.deliver_id("INBOX", "b");
+    let got = sync(&mut server, &mut store, "INBOX").await.new_mail;
+    assert_eq!(got.count, 1, "only b is new");
+    assert_eq!(got.first, Some(("Ada".into(), "About b".into())));
+}
+
+/// A Move back whose source folder is gone moved nothing: a copy with the
+/// same Message-ID that really arrives in the Inbox is still new.
+#[tokio::test]
+async fn a_move_back_that_found_nothing_hides_no_new_mail() {
+    let mut server = FakeServer::new();
+    server.add_folder("Archive", Some(Role::Archive));
+    server.deliver_id("INBOX", "a");
+    let mut store = Store::new();
+    sync(&mut server, &mut store, "INBOX").await;
+    move_cached(&mut server, &mut store, ("INBOX", "Archive"), NOW_MS).await;
+    sync(&mut server, &mut store, "INBOX").await;
+    sync(&mut server, &mut store, "Archive").await;
+    let archive = store.folder("Archive").id;
+    let uid = store.db.uids(archive).unwrap()[0];
+    let id = store.db.message_at(archive, uid).unwrap().unwrap().id;
+    let back = ActionKind::Move { to: "INBOX".into() };
+    record(&mut store.local(), id, back, NOW_MS).unwrap();
+    server.folders.remove("Archive");
+    server.deliver_id("INBOX", "a");
+    let replayed = replay(&mut server, &mut store.local(), ACCOUNT, NOW_MS + UNDO_MS)
+        .await
+        .unwrap();
+    assert_eq!(replayed.done, 1);
+    let got = sync(&mut server, &mut store, "INBOX").await.new_mail;
+    assert_eq!(got.count, 1);
 }

@@ -236,6 +236,7 @@ async fn a_low_uid_row_is_not_new_mail() {
             seen: false,
             from: from.clone(),
             subject: "s".into(),
+            restored: false,
         })
         .collect();
     let own = [envio_mime::Address {

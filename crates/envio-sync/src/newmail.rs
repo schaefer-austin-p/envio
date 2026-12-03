@@ -1,9 +1,12 @@
 //! The new-mail rule: which of the messages an Inbox sync stored should
 //! notify. Pure: the driver passes in what it stored and what it knew
 //! before. The first sync of an account and a UIDVALIDITY reset never
-//! notify.
+//! notify, nor does mail Envio itself moved back into the Inbox.
+
+use std::collections::{BTreeMap, BTreeSet};
 
 use envio_mime::Address;
+use envio_store::FolderId;
 
 /// One message an Inbox sync stored.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -13,6 +16,33 @@ pub struct NewRow {
     /// The first From address (its name is the sender's display name).
     pub from: Address,
     pub subject: String,
+    /// Envio moved it into the Inbox itself (see [`Restored`]).
+    pub restored: bool,
+}
+
+/// Message-IDs a replayed Move put into an Inbox, per Inbox folder, until
+/// that Inbox's next finished sync (#237). Such a message gets a new UID
+/// and may be unseen, but it is not new to the user. In memory only: after
+/// a restart before that sync, it may notify once.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct Restored(BTreeMap<FolderId, BTreeSet<String>>);
+
+impl Restored {
+    pub fn add(&mut self, inbox: FolderId, message_id: &str) {
+        self.0
+            .entry(inbox)
+            .or_default()
+            .insert(message_id.to_owned());
+    }
+
+    pub fn contains(&self, inbox: FolderId, message_id: Option<&str>) -> bool {
+        message_id.is_some_and(|id| self.0.get(&inbox).is_some_and(|ids| ids.contains(id)))
+    }
+
+    /// The Inbox's sync finished: its rows are below the new UIDNEXT now.
+    pub fn clear(&mut self, inbox: FolderId) {
+        self.0.remove(&inbox);
+    }
 }
 
 /// What an Inbox sync found that is new to the user.
@@ -25,7 +55,7 @@ pub struct NewMail {
 }
 
 /// New mail among `stored`: UIDs at or above `prev_uidnext`, not `\Seen`,
-/// not from one of `own`. `prev_uidnext` is `None` before the folder's
+/// not from one of `own`, not restored. `prev_uidnext` is `None` before the folder's
 /// first finished sync.
 pub fn count(
     prev_uidnext: Option<u32>,
@@ -38,7 +68,7 @@ pub fn count(
     };
     let fresh: Vec<&NewRow> = stored
         .iter()
-        .filter(|row| row.uid >= prev && !row.seen && !is_own(&row.from, own))
+        .filter(|row| row.uid >= prev && !row.seen && !row.restored && !is_own(&row.from, own))
         .collect();
     // No sender to show (no name, no address): no `first`, so the card
     // falls back to the account name and the count.
@@ -80,7 +110,29 @@ mod tests {
             seen,
             from: addr(Some("Ada"), email),
             subject: format!("subject {uid}"),
+            restored: false,
         }
+    }
+
+    #[test]
+    fn mail_envio_moved_back_is_not_new() {
+        let mut back = row(5, false, "a@x.org");
+        back.restored = true;
+        let got = count(Some(1), false, &[back, row(6, false, "b@x.org")], &[]);
+        assert_eq!(got.count, 1);
+        assert_eq!(got.first, Some(("Ada".into(), "subject 6".into())));
+    }
+
+    #[test]
+    fn restored_ids_are_per_inbox_until_cleared() {
+        let (one, two) = (FolderId(1), FolderId(2));
+        let mut restored = Restored::default();
+        restored.add(one, "<a@x>");
+        assert!(restored.contains(one, Some("<a@x>")));
+        assert!(!restored.contains(two, Some("<a@x>")));
+        assert!(!restored.contains(one, None));
+        restored.clear(one);
+        assert!(!restored.contains(one, Some("<a@x>")));
     }
 
     #[test]

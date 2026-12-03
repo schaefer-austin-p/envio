@@ -232,6 +232,7 @@ pub async fn sync_folder_as(
             server.commit_folder(db, id)?;
             Ok(())
         })?;
+        local.restored.clear(id);
     }
     Ok(synced)
 }
@@ -252,6 +253,9 @@ fn new_rows(local: &Local<'_>, id: FolderId, prev: Option<u32>, next: u32) -> Re
             uid: m.uid,
             seen: m.flags.contains(Flags::SEEN),
             from: first_address(&m.envelope.from),
+            restored: local
+                .restored
+                .contains(id, m.envelope.message_id.as_deref()),
             subject: m.envelope.subject,
         })
         .collect())
