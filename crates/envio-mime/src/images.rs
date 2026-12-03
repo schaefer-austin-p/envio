@@ -445,11 +445,15 @@ fn is_important(value: &str) -> bool {
 }
 
 /// A length as whole pixels: `20`, `20px`, `1.0PX`, `0.5`, ` 20 px`,
-/// `15pt` (pt x 4/3) and a trailing `!important`. Percentages, negatives
-/// and the like are `None`; a number too large for `u32` is `u32::MAX`.
+/// `15pt` (pt x 4/3) and a trailing `!important` (`! important` too).
+/// Percentages, negatives and the like are `None`; a number too large for
+/// `u32` is `u32::MAX`.
 pub(crate) fn pixels(value: &str) -> Option<u32> {
     let value = value.trim().to_ascii_lowercase();
-    let value = value.strip_suffix("!important").unwrap_or(&value).trim();
+    let value = match value.rsplit_once('!') {
+        Some((value, flag)) if flag.trim() == "important" => value.trim(),
+        _ => value.as_str(),
+    };
     let (number, factor) = match value.strip_suffix("pt") {
         Some(number) => (number, 4.0 / 3.0),
         None => (value.strip_suffix("px").unwrap_or(value), 1.0),
