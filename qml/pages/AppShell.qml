@@ -124,12 +124,12 @@ Item {
         narrowBelow: root.theme ? root.theme.gu(176) : 0
     }
     readonly property bool veryWide: _wide && veryWideSwitch.wide
-    onVeryWideChanged: layoutPane()
     // The inbox page (the stack's root while the inbox is the root), which
     // the inline drawer steers.
     property Item inboxItem: null
     // The inline drawer's width, the room it takes from the list and pane.
     readonly property real drawerWidth: veryWide ? theme.gu(30) : 0
+    onDrawerWidthChanged: layoutPane()
     // The pane's width is set here, after the decision above, not bound to
     // the window: a binding would squeeze a compose in the pane for a moment
     // before it is moved, and the text would re-wrap and scroll (#332).
@@ -137,13 +137,17 @@ Item {
     // Clears only on a real mouse move with no finger down, away from the
     // last touch: a touch drag's synthesized mouse moves do not (#397).
     TouchSafeHover { id: touchSafe }
-    // Not while the width is across the switch's edge from `_wide` (a switch
-    // is pending, or about to be): checkWide lays out after toNarrow/toWide.
-    // The order of the width handlers and the switch's width binding is
-    // undefined, and a pane squeezed while the compose is still in it
-    // re-wraps its text (#332).
+    // Only while wide (the pane is hidden when narrow), and not while the
+    // width is below the switch's edge (a switch is pending, or about to be):
+    // toWide lays out before the items move in. The order of the width
+    // handlers and the switch's width binding is undefined, and a pane
+    // resized while the compose is still in it re-wraps its text (#332).
+    // It runs again on a change of each value it reads (the frame's width,
+    // the list's and the drawer's), never on what those are derived from: a
+    // handler of `veryWide` ran before the `drawerWidth` binding caught up,
+    // and the pane kept the old drawer's width (#499).
     function layoutPane() {
-        if (_wide ? width < wideSwitch.narrowBelow : width >= wideSwitch.wideAt) return
+        if (!_wide || width < wideSwitch.narrowBelow) return
         paneWidth = Math.max(0, frame.area.width - listWidth - drawerWidth)
     }
 
@@ -156,7 +160,10 @@ Item {
     readonly property real listGu: splitter.shownGu
     readonly property real listWidth: splitter.shownWidth
     onListWidthChanged: layoutPane()
-    onWidthChanged: layoutPane()
+    Connections {
+        target: frame.area
+        function onWidthChanged() { root.layoutPane() }
+    }
     Connections {
         target: root.theme
         function onGridUnitChanged() { root.checkWide() }
@@ -290,10 +297,11 @@ Item {
             if (page !== readerItem && page !== composeItem) only = false
             items.push(page)
         }
-        if (!only) { _wide = true; syncPane(); return }
+        if (!only) { _wide = true; layoutPane(); syncPane(); return }
         const view = composeItem !== null && items.indexOf(composeItem) >= 0 ? composeItem.viewState() : null
         for (const page of items) if (page === readerItem) page.holdScroll()
         _wide = true
+        layoutPane()
         stack.pop(null, StackView.Immediate)
         if (inboxItem !== null) reveal(inboxItem)
         for (const page of items) {
