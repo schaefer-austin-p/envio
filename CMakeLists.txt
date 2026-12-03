@@ -133,6 +133,13 @@ if(ENVIO_NOTIFYTEST)
   target_link_libraries(envio-notifytest PRIVATE envio_notify envio_wayland Qt5::Core Qt5::Gui Qt5::DBus)
 endif()
 
+# tests/theme/run.sh: the portal platform-theme choice (#494). QtCore only.
+option(ENVIO_THEMETEST "Build envio-themetest, the test of qt/portal_theme.h" OFF)
+if(ENVIO_THEMETEST)
+  add_executable(envio-themetest tests/theme/main.cpp)
+  target_link_libraries(envio-themetest PRIVATE Qt5::Core)
+endif()
+
 # po/*.po -> share/locale/<lang>/LC_MESSAGES/envio.aps.mo
 find_program(MSGFMT msgfmt REQUIRED)
 file(GLOB ENVIO_PO CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/po/*.po)

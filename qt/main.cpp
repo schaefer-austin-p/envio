@@ -12,6 +12,8 @@
 #include <QTranslator>
 #include <QUrl>
 
+#include "portal_theme.h"
+
 namespace {
 
 // qsTr() in QML asks the installed translators; this one answers from the
@@ -73,8 +75,8 @@ void scaleFromGridUnit()
 // again (children such as a browser must not inherit it).
 bool portalThemeOnDesktop()
 {
-    if (!qEnvironmentVariableIsEmpty("QT_QPA_PLATFORMTHEME") || lomiriGridUnit() > 0
-        || qEnvironmentVariableIsSet("APP_ID") || qEnvironmentVariableIsSet("MIR_SOCKET")) {
+    if (!wantsPortalTheme(qgetenv("QT_QPA_PLATFORMTHEME"), lomiriGridUnit(), qEnvironmentVariableIsSet("APP_ID"),
+                          qEnvironmentVariableIsSet("MIR_SOCKET"))) {
         return false;
     }
     qputenv("QT_QPA_PLATFORMTHEME", "xdgdesktopportal");
