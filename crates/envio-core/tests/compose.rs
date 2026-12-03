@@ -2,7 +2,7 @@
 
 mod support;
 
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use envio_core::{Command, ComposeId, DraftInput, Event, FolderRole, MessageRowId, StartFrom};
 use envio_store::{Drafts, Outbox};
@@ -149,14 +149,26 @@ impl Seeded {
 #[test]
 fn a_change_is_saved_within_a_second() {
     let s = seeded();
-    let started = Instant::now();
+    let changed = unix_ms();
     s.change(s.draft(&["ada@example.org"]));
     let id = s.saved();
-    assert!(started.elapsed() < Duration::from_millis(1_800));
+    // The timer, from the draft thread's own clock: the save began a second
+    // after the change. The write after that (an fsync) takes what the disk
+    // takes, so it is not part of the bound (#509).
+    let began = envio_core::hooks::timed_saves(&s.h.paths().drafts());
+    assert_eq!(began.len(), 1, "one timed save: {began:?}");
+    let after = began[0] - changed;
+    assert!((1_000..1_800).contains(&after), "began {after} ms after");
     let drafts = s.drafts();
     assert_eq!(drafts.len(), 1);
     assert_eq!(drafts[0].0, id);
     assert_eq!(drafts[0].1.subject, "Plans");
+}
+
+/// Unix milliseconds, as the core's clock counts them.
+fn unix_ms() -> i64 {
+    let since = SystemTime::now().duration_since(UNIX_EPOCH).unwrap();
+    i64::try_from(since.as_millis()).unwrap()
 }
 
 #[test]

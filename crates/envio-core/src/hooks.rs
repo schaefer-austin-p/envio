@@ -233,6 +233,30 @@ pub(crate) fn take_journal_failure(journal: &std::path::Path) -> bool {
     })
 }
 
+static TIMED_SAVES: Mutex<Vec<(std::path::PathBuf, i64)>> = Mutex::new(Vec::new());
+
+/// When the draft thread began each timed save (not a flush or close) of
+/// the drafts in `dir`, in Unix ms, oldest first. A test checks the save
+/// timer with it: how long the write itself takes is up to the disk.
+pub fn timed_saves(dir: &std::path::Path) -> Vec<i64> {
+    TIMED_SAVES.lock().map_or_else(
+        |_| Vec::new(),
+        |saves| {
+            saves
+                .iter()
+                .filter(|(d, _)| d == dir)
+                .map(|(_, at)| *at)
+                .collect()
+        },
+    )
+}
+
+pub(crate) fn timed_save_began(dir: &std::path::Path, at_ms: i64) {
+    if let Ok(mut saves) = TIMED_SAVES.lock() {
+        saves.push((dir.to_owned(), at_ms));
+    }
+}
+
 pub(crate) fn setup_started(email: &str) -> Option<SetupFake> {
     let mut fakes = SETUP.lock().ok()?;
     let entry = fakes.iter_mut().find(|(e, _, _)| e == email)?;

@@ -182,7 +182,12 @@ impl DraftBook {
     pub fn save_due(&self, now_ms: i64) -> Vec<Event> {
         let mut st = self.lock();
         let mut events = Vec::new();
-        for (compose, draft) in st.throttle.due(now_ms) {
+        let due = st.throttle.due(now_ms);
+        #[cfg(feature = "test-hooks")]
+        if !due.is_empty() {
+            crate::hooks::timed_save_began(&self.dir, now_ms);
+        }
+        for (compose, draft) in due {
             self.persist(&mut st, (compose, draft), &mut events);
         }
         events
