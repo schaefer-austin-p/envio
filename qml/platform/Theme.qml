@@ -1,5 +1,6 @@
 import QtQuick 2.15
 import QtQuick.Controls 2.15
+import QtQuick.Window 2.15
 
 // The app's colour roles (docs/10-design.md, "Colour roles"), following
 // the system's light/dark switch live. On Ubuntu Touch Suru answers
@@ -101,8 +102,13 @@ Control {
     // (Lomiri session, window covers the screen); square otherwise.
     property bool roundedDisplay: false
     readonly property real frameOuterRadius: airmail && roundedDisplay ? 30 : 0
-    // 0: the top edge meets the system bar (indicator or title bar), straight.
-    readonly property real frameTopOuterRadius: 0
+    // The window's visibility, bound from Main (#81). Fullscreen hides the
+    // indicator panel, so the top corners meet the display's rounded ones
+    // too; otherwise the top edge meets the system bar (indicator or title
+    // bar), straight, and the top corners stay square.
+    property int windowVisibility: Window.AutomaticVisibility
+    readonly property bool fullscreen: windowVisibility === Window.FullScreen
+    readonly property real frameTopOuterRadius: fullscreen ? frameOuterRadius : 0
     readonly property real frameInnerRadius: airmail ? 20 : 0
     // Cards (a found-at-host card, the reader's body card) and popup menus.
     readonly property real cardRadius: airmail ? 10 : gu(1)
