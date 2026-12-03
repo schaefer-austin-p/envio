@@ -63,11 +63,27 @@ void scaleFromGridUnit()
     qputenv("QT_SCALE_FACTOR", QByteArray::number(gridUnit / 8.0));
 }
 
+// Qt 5 shows a native file dialog only through a platform theme, and on a
+// plain Wayland session (Hyprland, Sway) it picks none, so the attach
+// button opened nothing. Ask for the xdg-desktop-portal theme (its chooser
+// is the desktop's own), unless the user or the phone's session chose one.
+// Lomiri sets APP_ID for confined apps and MIR_SOCKET for its session; a Qt
+// without the plugin ignores the name. Must run before the QGuiApplication.
+void portalThemeOnDesktop()
+{
+    if (!qEnvironmentVariableIsEmpty("QT_QPA_PLATFORMTHEME") || qEnvironmentVariableIsSet("APP_ID")
+        || qEnvironmentVariableIsSet("MIR_SOCKET")) {
+        return;
+    }
+    qputenv("QT_QPA_PLATFORMTHEME", "xdgdesktopportal");
+}
+
 } // namespace
 
 int main(int argc, char *argv[])
 {
     scaleFromGridUnit();
+    portalThemeOnDesktop();
     const QGuiApplication app(argc, argv);
     // Must equal the click name: the confined XDG folders are named after it.
     QGuiApplication::setApplicationName(QStringLiteral(ENVIO_APP_ID));
