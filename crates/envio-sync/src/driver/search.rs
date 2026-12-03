@@ -19,8 +19,9 @@ pub const SERVER_SEARCH_LIMIT: usize = 200;
 /// Asks the server which messages of the folder contain `text`, fetches the
 /// envelopes of those not cached (in batches of [`BATCH`]) and caches them
 /// like synced rows, and returns the row ids of every match, cached or
-/// fetched. A message older than the sync window stays cached until the
-/// folder's next sync drops it (an open reader keeps its own copy).
+/// fetched. A message older than the sync window stays cached only if the
+/// caller passes its UID to the folder's next sync as `Kept` (see
+/// [`search_server_outside`]); otherwise that sync drops it.
 ///
 /// A folder whose UIDVALIDITY changed since its last sync is refused: the
 /// cached UIDs name other messages, and the next sync resets the folder.
@@ -30,6 +31,27 @@ pub async fn search_server(
     folder: FolderId,
     text: &str,
 ) -> Result<Vec<MessageRowId>> {
+    Ok(search_server_outside(server, local, (folder, text), None)
+        .await?
+        .0)
+}
+
+/// [`search_server`], also returning the UIDs of the matches that lie
+/// outside the sync window starting at `since` (Unix seconds, the
+/// `SEARCH SINCE` argument; `None`: no window, so none are outside). The
+/// server's own window answer decides, as the next sync's does (arrival
+/// date, not the Date header). The caller keeps those UIDs through the next
+/// sync (`Kept`).
+///
+/// The matches are returned even if the window lookup fails: that one
+/// answer is then the `Err` of the second part (nothing known to be
+/// outside), which the caller logs. The search itself already succeeded.
+pub async fn search_server_outside(
+    server: &mut impl MailServer,
+    local: &mut Local<'_>,
+    (folder, text): (FolderId, &str),
+    since: Option<i64>,
+) -> Result<(Vec<MessageRowId>, Result<Vec<u32>>)> {
     let row = local.db.folder(folder)?;
     let state = server.select(&row.path).await?;
     if row
@@ -60,5 +82,19 @@ pub async fn search_server(
         let summaries = server.fetch_summaries(batch).await?;
         store_summaries(local, folder, &summaries, &pending)?;
     }
-    Ok(local.db.ids_of(folder, &found)?)
+    let outside = match since {
+        Some(since) => server.search_since(since).await.map(|window| {
+            let window: BTreeSet<u32> = window.into_iter().collect();
+            found
+                .iter()
+                .copied()
+                .filter(|uid| !window.contains(uid))
+                .collect()
+        }),
+        None => Ok(Vec::new()),
+    };
+    Ok((
+        local.db.ids_of(folder, &found)?,
+        outside.map_err(Into::into),
+    ))
 }

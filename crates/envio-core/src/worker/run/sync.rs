@@ -2,6 +2,7 @@
 
 use envio_store::{Action, BackendKind, FolderId, MessageRowId};
 use envio_sync::driver::{self, Options, Replayed};
+use envio_sync::plan::sync::window_start;
 use envio_sync::server::MailServer;
 
 use crate::api::event::{Event, NewMail};
@@ -118,9 +119,24 @@ pub(super) async fn search_server(
     server: &mut impl MailServer,
     (folder, query): (FolderId, &str),
 ) -> Result<(), Problem> {
-    let ids = driver::search_server(server, &mut worker.store.local(), folder, query)
-        .await
-        .map_err(|e| imap_error(worker.kind_of(account), &e))?;
+    // Found mail outside the sync window stays cached like what "Load
+    // older" fetched: the next sync would drop it while the results (and
+    // the reader, a flag, a move) still name it. Only that mail: a window
+    // row expunged elsewhere must still go at the next sync.
+    let since = window_start(now_ms(), worker.store.settings.sync_window());
+    let (ids, outside) =
+        driver::search_server_outside(server, &mut worker.store.local(), (folder, query), since)
+            .await
+            .map_err(|e| imap_error(worker.kind_of(account), &e))?;
+    match outside {
+        Ok(outside) => {
+            let floor = worker.floors.remove(&folder).unwrap_or_default();
+            worker.floors.insert(folder, floor.with(&outside));
+        }
+        // The results are good; only the keeping failed (the next sync may
+        // drop old matches, as before this).
+        Err(error) => log::warn!("account {account}: keeping search results: {error}"),
+    }
     // Mail found there may be new to the cache.
     worker.emit(Event::MessagesChanged {
         folders: vec![folder],
