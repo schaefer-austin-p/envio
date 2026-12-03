@@ -168,7 +168,11 @@ fn an_offline_account_reports_search_failed() {
     let (failures, _) = server_answer(&h, &SearchScope::All);
     assert_eq!(failures.len(), 1, "{failures:?}");
     // The reachable account was asked.
-    assert_eq!(searches(&good).len(), 1);
+    let text_searches = |server: &TlsServer| {
+        let found = searches(server);
+        found.iter().filter(|(_, c)| c.contains("TEXT")).count()
+    };
+    assert_eq!(text_searches(&good), 1);
 }
 
 #[test]

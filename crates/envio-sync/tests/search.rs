@@ -3,7 +3,7 @@
 mod support;
 
 use envio_store::FolderId;
-use envio_sync::driver::{search_server, sync_folder, sync_folders};
+use envio_sync::driver::{search_server, search_server_outside, sync_folder, sync_folders};
 use support::fake::{FakeServer, NOW_MS, NOW_SECS, eml};
 use support::local::{ACCOUNT, Store};
 
@@ -125,4 +125,27 @@ async fn server_search_keeps_the_newest_200() {
     got.sort();
     assert_eq!(got, want);
     assert!(store.uids("INBOX").iter().all(|u| *u >= newest[0]));
+}
+
+#[tokio::test]
+async fn server_search_names_the_matches_outside_the_window() {
+    let mut server = FakeServer::new();
+    let recent = server.deliver("INBOX", &eml("alpha"), NOW_SECS);
+    let mut store = Store::new();
+    let folder = synced_inbox(&mut server, &mut store).await;
+    let old = server.deliver("INBOX", &eml("alpha-old"), OLD);
+
+    let since = Some(NOW_SECS - 30 * 86_400);
+    let (ids, outside) =
+        search_server_outside(&mut server, &mut store.local(), (folder, "alpha"), since)
+            .await
+            .unwrap();
+    assert_eq!(ids.len(), 2);
+    assert_eq!(outside, [old]);
+    assert!(!outside.contains(&recent));
+    // No window: nothing is outside it.
+    let (_, none) = search_server_outside(&mut server, &mut store.local(), (folder, "alpha"), None)
+        .await
+        .unwrap();
+    assert!(none.is_empty());
 }

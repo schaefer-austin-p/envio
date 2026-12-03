@@ -27,7 +27,7 @@ pub use older::{Older, load_older};
 pub use outbox::{FileOpts, Filed, Sent, file_sent, refuse_outbox, send_outbox};
 pub use prefetch::{Prefetched, prefetch_bodies};
 pub use replay::{Replayed, replay};
-pub use search::search_server;
+pub use search::{search_server, search_server_outside};
 
 use envio_store::{Bodies, Db, Journal, Outbox};
 

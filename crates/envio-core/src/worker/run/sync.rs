@@ -119,29 +119,17 @@ pub(super) async fn search_server(
     server: &mut impl MailServer,
     (folder, query): (FolderId, &str),
 ) -> Result<(), Problem> {
-    let ids = driver::search_server(server, &mut worker.store.local(), folder, query)
-        .await
-        .map_err(|e| imap_error(worker.kind_of(account), &e))?;
-    // Found mail older than the sync window stays cached like what "Load
+    // Found mail outside the sync window stays cached like what "Load
     // older" fetched: the next sync would drop it while the results (and
     // the reader, a flag, a move) still name it. Only that mail: a window
     // row expunged elsewhere must still go at the next sync.
-    if let Some(start) = window_start(now_ms(), worker.store.settings.sync_window()) {
-        let uids: Vec<u32> = ids
-            .iter()
-            .filter_map(|id| match worker.store.db.message(*id) {
-                Ok(message) => Some(message),
-                Err(e) => {
-                    log::warn!("keeping a search result: {e}");
-                    None
-                }
-            })
-            .filter(|m| m.envelope.date < start)
-            .map(|m| m.uid)
-            .collect();
-        let floor = worker.floors.remove(&folder).unwrap_or_default();
-        worker.floors.insert(folder, floor.with(&uids));
-    }
+    let since = window_start(now_ms(), worker.store.settings.sync_window());
+    let (ids, outside) =
+        driver::search_server_outside(server, &mut worker.store.local(), (folder, query), since)
+            .await
+            .map_err(|e| imap_error(worker.kind_of(account), &e))?;
+    let floor = worker.floors.remove(&folder).unwrap_or_default();
+    worker.floors.insert(folder, floor.with(&outside));
     // Mail found there may be new to the cache.
     worker.emit(Event::MessagesChanged {
         folders: vec![folder],
