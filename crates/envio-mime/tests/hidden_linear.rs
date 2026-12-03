@@ -1,42 +1,81 @@
 //! Removing hidden elements is linear in the input, also for void tags and
 //! for tags that never close.
 //!
-//! CI runs the tests under coverage instrumentation on a shared runner, so a
-//! wall-clock bound is flaky. The tests compare growth instead: four times the
-//! input should take about four times as long (linear), not sixteen
-//! (quadratic). Each size takes its fastest of three runs to damp noise.
+//! Each shape is checked twice. The work counter (`envio_mime::take_work`,
+//! see `linear_growth.rs`) is exact: doubling the input must about double
+//! it, whatever the machine is doing. It misses a rescan written with a
+//! plain `str` method, so a timing check backs it up: 16 times the input
+//! should take about 16 times as long (linear), not 256 (quadratic). The
+//! bound of 64 between them holds under coverage on a busy machine, where
+//! the old 4x-input, bound-8 check flaked (#506). The timed sizes are
+//! fixed and large: an optimized `str::find` rescan costs little next to
+//! the debug-built sanitizer, and only shows from about 1 000 tags up.
 
 use std::time::{Duration, Instant};
 
-use envio_mime::{RenderOptions, sanitize_html};
+use envio_mime::{RenderOptions, sanitize_html, take_work};
 
-const SMALL: usize = 2_000;
-const LARGE: usize = 4 * SMALL;
-/// Linear growth gives a ratio near 4, quadratic near 16.
-const MAX_RATIO: f64 = 8.0;
+/// Doubling may cost this much more than double; a quadratic pass gives
+/// about 4.
+const MAX_WORK_RATIO: f64 = 2.2;
+/// Linear growth gives a time ratio near 16 for 16 times the input,
+/// quadratic near 256.
+const MAX_TIME_RATIO: f64 = 64.0;
+/// The short timed input, in tags; the long one is 16 times this. The
+/// short run takes tens of milliseconds, well above clock precision.
+const TIMED: usize = 1_000;
 
-fn best_of_three(html: &str) -> (String, Duration) {
-    let mut best = Duration::MAX;
-    let mut out = String::new();
-    for _ in 0..3 {
-        let start = Instant::now();
-        out = sanitize_html(html, &RenderOptions::default()).html;
-        best = best.min(start.elapsed());
-    }
-    (out, best)
+fn sanitize(html: &str) -> String {
+    sanitize_html(html, &RenderOptions::default()).html
 }
 
-/// Sanitizes `make(SMALL)` and `make(LARGE)`, checks both outputs, and
-/// asserts the larger input took less than `MAX_RATIO` times as long.
+fn work(html: &str) -> u64 {
+    take_work();
+    std::hint::black_box(sanitize(std::hint::black_box(html)));
+    take_work()
+}
+
+/// The fastest of five runs: the least disturbed by the rest of the machine.
+fn fastest(html: &str) -> Duration {
+    (0..5)
+        .map(|_| {
+            let began = Instant::now();
+            std::hint::black_box(sanitize(std::hint::black_box(html)));
+            began.elapsed()
+        })
+        .min()
+        .unwrap()
+}
+
+/// Checks the output of `make(n)` at two sizes, then that its work and its
+/// time grow linearly.
 fn assert_linear(label: &str, make: impl Fn(usize) -> String, expected: &str) {
-    let (small_out, small) = best_of_three(&make(SMALL));
-    let (large_out, large) = best_of_three(&make(LARGE));
-    assert_eq!(small_out, expected, "{label} (small)");
-    assert_eq!(large_out, expected, "{label} (large)");
-    let ratio = large.as_secs_f64() / small.as_secs_f64().max(1e-6);
+    const N: usize = 2_000;
+    let (small, large) = (make(N), make(2 * N));
+    assert_eq!(sanitize(&small), expected, "{label} (small)");
+    assert_eq!(sanitize(&large), expected, "{label} (large)");
+
+    let (w1, w2) = (work(&small), work(&large));
+    // `sanitize_html` ticks once per input byte at entry; more means the
+    // passes after the parser count too.
     assert!(
-        ratio < MAX_RATIO,
-        "{label}: {small:?} for {SMALL}, {large:?} for {LARGE} (ratio {ratio:.1})"
+        w1 > small.len() as u64,
+        "{label}: counter saw {w1} units for {} bytes: it is not wired in",
+        small.len()
+    );
+    let ratio = w2 as f64 / w1 as f64;
+    assert!(
+        ratio <= MAX_WORK_RATIO,
+        "{label}: work grew {ratio:.2}x for 2x input ({w1} -> {w2})"
+    );
+
+    let short = fastest(&make(TIMED));
+    let long = fastest(&make(16 * TIMED));
+    let ratio = long.as_secs_f64() / short.as_secs_f64().max(1e-9);
+    assert!(
+        ratio < MAX_TIME_RATIO,
+        "{label}: {short:?} for {TIMED}, {long:?} for {} (time ratio {ratio:.1})",
+        16 * TIMED
     );
 }
 
