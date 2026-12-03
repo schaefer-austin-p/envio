@@ -221,6 +221,8 @@ async fn do_job(roots: &Roots, job: &SetupJob) -> SetupDone {
     #[cfg(feature = "test-hooks")]
     let fake = crate::hooks::setup_started(job.email());
     #[cfg(feature = "test-hooks")]
+    crate::hooks::wait_while_held(job.email());
+    #[cfg(feature = "test-hooks")]
     if let Some(fake) = &fake {
         tokio::time::sleep(fake.delay).await;
     }
