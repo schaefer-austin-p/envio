@@ -28,7 +28,12 @@ Item {
     property Item toastHost: null
     // The platform's file picker; the tests replace it (the Content Hub only
     // exists on the phone).
-    property var importFiles: function() { content.importFiles() }
+    // Attach: the desktop's file dialog does not block the app, so a pick can
+    // arrive after the message was closed, sent or replaced (#498). `importedFor`
+    // is the compose the dialog was opened for.
+    property var importedFor: undefined
+    property bool ended: false
+    property var importFiles: function() { importedFor = compose; content.importFiles() }
     // Where the From, To, Cc, Bcc and Subject values start: the page margin,
     // the widest label (at least the design's 52 px) and a gap, so a long
     // translated label never runs into its value.
@@ -73,6 +78,7 @@ Item {
 
     function reset() {
         savedAtMs = 0
+        ended = false
         filled = false
         sending = false
         showCc = false
@@ -257,6 +263,8 @@ Item {
     }
     function leave() {
         commitAll()
+        ended = true
+        content.cancelImport()
         core.closeCompose(compose, false)
         closed()
     }
@@ -266,6 +274,7 @@ Item {
         commitAll()
         error = ""
         sending = true
+        content.cancelImport()
         core.send(compose, draftJson())
     }
 
@@ -478,6 +487,8 @@ Item {
         theme: root.theme
         onSaved: root.leave()
         onDiscarded: {
+            root.ended = true
+            content.cancelImport()
             root.core.closeCompose(root.compose, true)
             root.closed()
         }
@@ -487,7 +498,12 @@ Item {
         id: content
         anchors.fill: parent
         theme: root.theme
-        onFilesImported: function(paths, transfer) { root.pick(paths, transfer) }
+        onFilesImported: function(paths, transfer) {
+            // A late pick for a message that is gone is dropped. (The hub's
+            // transfer is modal and still finalized by the pick.)
+            if (!transfer && (root.ended || root.sending || root.importedFor !== root.compose)) return
+            root.pick(paths, transfer)
+        }
     }
 
     Connections {

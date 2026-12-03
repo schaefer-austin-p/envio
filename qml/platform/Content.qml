@@ -66,6 +66,12 @@ Item {
         }
     }
 
+    // Closes the desktop dialog if it is up; nothing is imported. For a page
+    // that went away while the dialog (which does not block the app) was open.
+    function cancelImport() {
+        desktop.source = ""
+    }
+
     // `mode` is "open", "save", "share" or "calendar". (Not `export`: that is a
     // reserved word in JavaScript.)
     function exportFile(path, mode) {
