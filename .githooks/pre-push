@@ -1,14 +1,14 @@
 #!/bin/sh
-# Runs CI's Format check and Lint before every push, so a warning is
-# caught here and not after a CI round trip (from agent-workflow's
-# templates/githooks/pre-push). Activate once per clone with
-# `cargo make install-hooks`; skip once with `git push --no-verify`.
+# Runs the repo's lint before every push, so a warning is caught here and
+# not after a CI round trip: the Format and Lint steps of the `rust` job in
+# .forgejo/workflows/ci.yml (the Qt-side checks need the CI image and stay
+# in CI). Activate once per clone with `git config core.hooksPath .githooks`.
+# Skip once with `git push --no-verify`.
 #
 # A push that only deletes branches or tags (or pushes nothing: git sends
 # no lines on stdin then) has nothing to lint.
 set -e
 
-# Not read from the environment: a stray exported LINT would skip the checks.
 LINT="cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings"
 
 zero=0000000000000000000000000000000000000000

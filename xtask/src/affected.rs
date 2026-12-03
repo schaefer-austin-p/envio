@@ -17,8 +17,8 @@ pub struct Package {
 #[derive(Debug, PartialEq, Eq)]
 pub enum Selection {
     All,
-    Some(BTreeSet<String>),
-    None,
+    Crates(BTreeSet<String>),
+    Nothing,
 }
 
 /// Files that change how every crate is built, linted or tested.
@@ -54,9 +54,9 @@ pub fn select(packages: &[Package], changed: &[PathBuf]) -> Selection {
         direct.insert(UI_CRATE.to_owned());
     }
     if direct.is_empty() {
-        return Selection::None;
+        return Selection::Nothing;
     }
-    Selection::Some(with_dependents(packages, direct))
+    Selection::Crates(with_dependents(packages, direct))
 }
 
 const UI_CRATE: &str = "envio-ui";
@@ -97,13 +97,13 @@ pub fn cargo_args(selection: &Selection, always_run: &[&str]) -> String {
             args.extend(always_run.iter().map(|c| format!("--exclude {c}")));
             args.join(" ")
         }
-        Selection::Some(names) => names
+        Selection::Crates(names) => names
             .iter()
             .filter(|n| !always_run.contains(&n.as_str()))
             .map(|n| format!("-p {n}"))
             .collect::<Vec<_>>()
             .join(" "),
-        Selection::None => String::new(),
+        Selection::Nothing => String::new(),
     }
 }
 
@@ -141,8 +141,8 @@ mod tests {
         files.iter().map(PathBuf::from).collect()
     }
 
-    fn some(names: &[&str]) -> Selection {
-        Selection::Some(names.iter().map(|n| n.to_string()).collect())
+    fn crates(names: &[&str]) -> Selection {
+        Selection::Crates(names.iter().map(|n| n.to_string()).collect())
     }
 
     #[test]
@@ -150,7 +150,7 @@ mod tests {
         let sel = select(&workspace(), &changed(&["crates/envio-mime/src/lib.rs"]));
         assert_eq!(
             sel,
-            some(&[
+            crates(&[
                 "envio-core",
                 "envio-e2e",
                 "envio-mime",
@@ -163,7 +163,7 @@ mod tests {
     #[test]
     fn the_top_crate_brings_only_itself_and_e2e() {
         let sel = select(&workspace(), &changed(&["crates/envio-core/src/lib.rs"]));
-        assert_eq!(sel, some(&["envio-core", "envio-e2e", "envio-ui"]));
+        assert_eq!(sel, crates(&["envio-core", "envio-e2e", "envio-ui"]));
     }
 
     #[test]
@@ -172,7 +172,7 @@ mod tests {
             &workspace(),
             &changed(&["docs/10-design.md", "qt/src/lib.rs"]),
         );
-        assert_eq!(sel, Selection::None);
+        assert_eq!(sel, Selection::Nothing);
     }
 
     #[test]
@@ -183,7 +183,7 @@ mod tests {
             "tests/qml/tst_wizard.qml",
         ] {
             let sel = select(&workspace(), &changed(&[file]));
-            assert_eq!(sel, some(&["envio-ui"]), "{file}");
+            assert_eq!(sel, crates(&["envio-ui"]), "{file}");
         }
     }
 
@@ -216,7 +216,7 @@ mod tests {
         let sel = select(&workspace(), &changed(&["crates/envio-store/Cargo.toml"]));
         assert_eq!(
             sel,
-            some(&[
+            crates(&[
                 "envio-core",
                 "envio-e2e",
                 "envio-store",
@@ -235,8 +235,8 @@ mod tests {
     }
 
     #[test]
-    fn args_for_some_list_packages_without_always_run_ones() {
-        let sel = some(&["envio-core", "envio-e2e", "envio-mime"]);
+    fn args_for_crates_list_packages_without_always_run_ones() {
+        let sel = crates(&["envio-core", "envio-e2e", "envio-mime"]);
         assert_eq!(
             cargo_args(&sel, &["envio-e2e"]),
             "-p envio-core -p envio-mime"
@@ -245,7 +245,7 @@ mod tests {
 
     #[test]
     fn args_are_empty_when_nothing_or_only_always_run_crates() {
-        assert_eq!(cargo_args(&Selection::None, &["envio-e2e"]), "");
-        assert_eq!(cargo_args(&some(&["envio-e2e"]), &["envio-e2e"]), "");
+        assert_eq!(cargo_args(&Selection::Nothing, &["envio-e2e"]), "");
+        assert_eq!(cargo_args(&crates(&["envio-e2e"]), &["envio-e2e"]), "");
     }
 }

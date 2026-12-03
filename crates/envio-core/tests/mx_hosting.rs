@@ -5,7 +5,9 @@ mod support;
 
 use std::time::{Duration, Instant};
 
-use envio_core::hooks::{SetupFake, fake_setup, real_detects, setup_runs};
+use envio_core::hooks::{
+    SetupFake, fake_setup, hold_setup, real_detects, release_setup, setup_runs,
+};
 use envio_core::{AccountSetup, Command, ConnectRequest, Event, ServerAddr};
 use envio_net::autoconfig::{Found, Hosting, Setting, Source};
 use envio_net::oauth::Provider;
@@ -152,22 +154,26 @@ fn an_unknown_verdict_is_detected_as_before() {
 fn a_stale_microsoft_verdict_is_dropped() {
     let h = with_microsoft();
     let email = "ann@stale-mx.example";
-    fake_setup(
-        email,
-        SetupFake {
-            delay: Duration::from_millis(500),
-            found: Some(found()),
-            hosting: Some(Hosting::Microsoft365),
-        },
-    );
-    for _ in 0..3 {
-        detect(&h, email);
-        std::thread::sleep(Duration::from_millis(50));
-    }
+    arm(email, Hosting::Microsoft365);
+    // #503: the setup thread coalesces every Detect still queued for the
+    // address, so the first must be running before the next two are sent.
+    // A fixed pause raced the worker's start (a slow store open queued all
+    // three, and only one ran); the hold makes the order certain.
+    hold_setup(email);
+    detect(&h, email);
+    wait_until("the first run to start", || setup_runs(email) == 1);
+    detect(&h, email);
+    detect(&h, email);
+    // The worker handles commands in order: once it answers a later one
+    // (a provider address, answered without the setup thread), both are in
+    // the setup thread's queue, where the third replaces the second.
+    detect(&h, SYNC_EMAIL);
+    h.wait(|e| matches!(e, Event::Detected { email, .. } if email == SYNC_EMAIL).then_some(()));
+    release_setup(email);
     // Wait for the answering card (#456: a fixed drain can end before it),
     // then give a late stale card time to show.
     h.wait(|e| matches!(e, Event::MailOnMicrosoft { .. }).then_some(()));
-    let seen = drain_for(&h, Duration::from_millis(1_200));
+    let seen = drain(&h);
     // The first run's answer is stale; the replaced second never runs; the
     // third answers: one card, not two.
     let cards = 1 + seen
@@ -176,6 +182,18 @@ fn a_stale_microsoft_verdict_is_dropped() {
         .count();
     assert_eq!(cards, 1, "{seen:?}");
     assert_eq!(setup_runs(email), 2);
+}
+
+/// An address the worker answers itself (Microsoft sign-in is on).
+const SYNC_EMAIL: &str = "sync@outlook.com";
+
+/// Polls `done` until it holds; panics after 5 s.
+fn wait_until(what: &str, done: impl Fn() -> bool) {
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while !done() {
+        assert!(Instant::now() < deadline, "waited 5 s for {what}");
+        std::thread::sleep(Duration::from_millis(5));
+    }
 }
 
 #[test]

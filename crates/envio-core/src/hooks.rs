@@ -1,7 +1,7 @@
 //! Test hooks (feature `test-hooks`): a pause at one point of the worker,
 //! so a test can make something happen exactly there.
 
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Condvar, Mutex};
 
 type Hook = Arc<dyn Fn() + Send + Sync>;
 
@@ -119,6 +119,37 @@ pub fn real_detects() -> usize {
 
 pub(crate) fn real_detect_started() {
     REAL_DETECTS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+}
+
+static HELD: (Mutex<Vec<String>>, Condvar) = (Mutex::new(Vec::new()), Condvar::new());
+
+/// From now on, a setup job for `email` that starts waits (counted in
+/// `setup_runs`, before its fake's delay) until `release_setup`, so a test
+/// can queue more jobs behind a running one without racing the thread.
+pub fn hold_setup(email: &str) {
+    if let Ok(mut held) = HELD.0.lock() {
+        held.push(email.to_owned());
+    }
+}
+
+/// Lets held and later setup jobs for `email` run.
+pub fn release_setup(email: &str) {
+    if let Ok(mut held) = HELD.0.lock() {
+        held.retain(|e| e != email);
+    }
+    HELD.1.notify_all();
+}
+
+pub(crate) fn wait_while_held(email: &str) {
+    let Ok(mut held) = HELD.0.lock() else {
+        return;
+    };
+    while held.iter().any(|e| e == email) {
+        held = match HELD.1.wait(held) {
+            Ok(held) => held,
+            Err(_) => return,
+        };
+    }
 }
 
 /// How many setup jobs for `email` have started since `fake_setup`.
