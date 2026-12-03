@@ -29,7 +29,7 @@ docker rm -f "$name" >/dev/null 2>&1 || true
 docker run -d --rm --name "$name" ${labels[@]+"${labels[@]}"} \
   -e STALWART_RECOVERY_ADMIN="$admin" \
   -p 993 -p 143 -p 465 -p 587 -p 8080 \
-  --entrypoint timeout "$image" 7200 \
+  --entrypoint timeout "$image" "${STALWART_TTL:-7200}" \
   /usr/local/bin/stalwart --config /etc/stalwart/config.json >/dev/null
 
 port() { docker port "$name" "$1/tcp" | head -n 1 | sed 's/.*://'; }

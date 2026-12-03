@@ -1,0 +1,14 @@
+# Spike #490. What the companion click would write to ~/.config/systemd/user/.
+# Here the probe sits in ~/envio-spike/ (the click would point at
+# /opt/click.ubuntu.com/<pkg>/current/...).
+[Unit]
+Description=Envio notifier spike (#490): IMAP IDLE probe
+
+[Service]
+EnvironmentFile=%h/envio-spike/probe.env
+ExecStart=/usr/bin/python3 -u %h/envio-spike/probe.py
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target
