@@ -296,6 +296,71 @@ fn a_draft_with_edits_the_server_copy_lacks_keeps_its_row_while_leaving() {
 }
 
 #[test]
+fn undo_after_deleting_a_draft_with_a_newer_save_brings_back_one_row_with_the_new_text() {
+    let mut s = seeded();
+    let id = s.linked();
+    s.drafts.save(&id, &local(&s.key, "edited", 9)).unwrap();
+    s.start();
+    // Before the delete the cached row shows the newer text, once.
+    assert_eq!(subjects(&s.rows(s.drafts_folder)), ["edited"]);
+    let undo = s.delete_server_row(UserAction::Delete);
+    s.h.send(Command::Undo { undo });
+    s.h.wait(|e| matches!(e, Event::UndoClosed { undone: true, .. }).then_some(()));
+    let rows = s.rows(s.drafts_folder);
+    assert_eq!(subjects(&rows), ["edited"], "one row, no pseudo-row twice");
+    assert_eq!(rows[0].local_draft, None);
+}
+
+/// Three cached server rows (dates 300, 200, 100) in the Drafts folder; the
+/// linked draft names the oldest, `SERVER_ID`.
+fn add_newer_server_rows(s: &S) {
+    let db = Db::open(&s.h.paths().db()).unwrap();
+    let row = db.message_at(s.drafts_folder, 1).unwrap().unwrap();
+    for (uid, id, date) in [(2, "<b@example.org>", 200), (3, "<c@example.org>", 300)] {
+        let message = NewMessage {
+            uid,
+            size: 10,
+            envelope: Envelope {
+                message_id: Some(id.into()),
+                subject: format!("other {uid}"),
+                from: "Me <me@example.org>".into(),
+                to: "Cy <cy@example.org>".into(),
+                date,
+                ..Envelope::default()
+            },
+            flags: row.flags,
+            preview: String::new(),
+        };
+        db.upsert_message(s.drafts_folder, &message).unwrap();
+    }
+}
+
+#[test]
+fn a_page_after_a_cursor_overlays_only_the_row_of_the_edited_draft() {
+    let mut s = seeded();
+    let id = s.linked();
+    s.drafts.save(&id, &local(&s.key, "edited", 9)).unwrap();
+    add_newer_server_rows(&s);
+    s.start();
+    let first = s.rows(s.drafts_folder);
+    assert_eq!(subjects(&first), ["other 3", "other 2", "edited"]);
+    assert!(first.iter().all(|r| r.local_draft.is_none()));
+    // The next page, from the first row's cursor.
+    s.h.send(Command::ListMessages {
+        list: ListRef::Folder(s.drafts_folder),
+        after: Some(first[0].cursor),
+    });
+    let next = s.h.wait(|e| match e {
+        Event::Messages { rows, .. } => Some(rows.clone()),
+        _ => None,
+    });
+    assert_eq!(subjects(&next), ["other 2", "edited"]);
+    // The overlaid row keeps the cached row's place and id.
+    assert_eq!(next[1].id, first[2].id);
+    assert_eq!(next[1].cursor, first[2].cursor);
+}
+
+#[test]
 fn a_remote_delete_leaves_the_draft_showing_as_not_uploaded() {
     let mut s = seeded();
     s.linked();
