@@ -4,10 +4,15 @@
 # Docker daemon and against CI's dind daemon (DOCKER_HOST set): the tests
 # reach the published ports on STALWART_HOST.
 #
+# The recovery admin password is random per start and is not printed:
+# only this script signs in as admin. It is not secret from other local users
+# while the container runs (docker inspect, curl's argv), which a throwaway
+# test server accepts.
+#
 # Stalwart 1.0 starts in bootstrap mode without a config file, so: bootstrap
 # through its JMAP API, restart, add the STARTTLS listeners and the test users (alice and bob for envio-net,
-# carol to frank for envio-e2e's sync tests, grace to ivan for its core tests,
-# judy to olga for its older-mail tests,
+# carol to frank for envio-e2e's sync tests, grace to ivan and peggy for its
+# core tests, judy to olga for its older-mail tests,
 # one per test),
 # restart again. The container removes itself after 2 hours, a backstop for
 # runs that never reach their cleanup step.
@@ -16,7 +21,9 @@ set -euo pipefail
 image=${STALWART_IMAGE:-stalwartlabs/stalwart:v1.0.3@sha256:73c684a84c24f5b4206ec266a8deb8986fe44a9f623997e07f084388d943c8bd}
 name=${STALWART_NAME:-envio-stalwart}
 host=${STALWART_HOST:-127.0.0.1}
-admin="admin:envio-admin-$$"
+admin_pw=$(LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c 24 || true)
+[ "${#admin_pw}" -eq 24 ] || { echo "up.sh: no random admin password" >&2; exit 1; }
+admin="admin:$admin_pw"
 
 log() { echo "up.sh: $*" >&2; }
 
@@ -116,7 +123,7 @@ jmap '{'"$using"',"methodCalls":[
  ["x:NetworkListener/set",{"accountId":"d333333","create":{
    "imap":{"name":"imap","bind":{"[::]:143":true},"protocol":"imap","useTls":true,"implicitTls":false},
    "submission":{"name":"submission","bind":{"[::]:587":true},"protocol":"smtp","useTls":true,"implicitTls":false}}},"l"],
- ["x:Account/set",{"accountId":"d333333","create":{'"$(user alice alice-secret-1),$(user bob bob-secret-1),$(user carol carol-secret-1),$(user dave dave-secret-1),$(user erin erin-secret-1),$(user frank frank-secret-1),$(user grace grace-secret-1),$(user heidi heidi-secret-1),$(user ivan pässwort-ivan-1),$(user judy judy-secret-1),$(user karl karl-secret-1),$(user liam liam-secret-1),$(user mona mona-secret-1),$(user nina nina-secret-1),$(user olga olga-secret-1)"'}},"a"]]}'
+ ["x:Account/set",{"accountId":"d333333","create":{'"$(user alice alice-secret-1),$(user bob bob-secret-1),$(user carol carol-secret-1),$(user dave dave-secret-1),$(user erin erin-secret-1),$(user frank frank-secret-1),$(user grace grace-secret-1),$(user heidi heidi-secret-1),$(user ivan pässwort-ivan-1),$(user judy judy-secret-1),$(user karl karl-secret-1),$(user liam liam-secret-1),$(user mona mona-secret-1),$(user nina nina-secret-1),$(user olga olga-secret-1),$(user peggy peggy-secret-1)"'}},"a"]]}'
 restart
 wait_ports
 log "ready"
