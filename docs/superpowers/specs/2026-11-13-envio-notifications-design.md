@@ -111,6 +111,11 @@ lomiri-push-service 0.100.1) unless it is marked as coming from source.
   is a pure function in `envio-sync`, unit-tested without I/O.
 - **The first sync after adding an account never notifies** (no previous
   `UIDNEXT`), and neither does a UIDVALIDITY reset.
+- **Mail Envio itself moved back into the Inbox never notifies** (#237).
+  A replayed Move into the Inbox gives the message a new UID; replay
+  remembers its Message-ID (in memory) until the Inbox's next finished
+  sync, which leaves it out of the count. Undo needs nothing: it only
+  takes back actions that have not reached the server.
 - **A `Notifier` in core decides, and a platform poster shows.**
   `envio-core` gets `alert::plan(event, settings, focused) ->
   Option<Alert>` (pure: account switch, text choice, tag) and a trait

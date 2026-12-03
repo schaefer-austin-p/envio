@@ -284,3 +284,30 @@ async fn an_undone_delete_is_not_new_mail() {
     assert_eq!(got.count, 1, "only b is new");
     assert_eq!(got.first, Some(("Ada".into(), "About b".into())));
 }
+
+/// A Move back whose source folder is gone moved nothing: a copy with the
+/// same Message-ID that really arrives in the Inbox is still new.
+#[tokio::test]
+async fn a_move_back_that_found_nothing_hides_no_new_mail() {
+    let mut server = FakeServer::new();
+    server.add_folder("Archive", Some(Role::Archive));
+    server.deliver_id("INBOX", "a");
+    let mut store = Store::new();
+    sync(&mut server, &mut store, "INBOX").await;
+    move_cached(&mut server, &mut store, ("INBOX", "Archive"), NOW_MS).await;
+    sync(&mut server, &mut store, "INBOX").await;
+    sync(&mut server, &mut store, "Archive").await;
+    let archive = store.folder("Archive").id;
+    let uid = store.db.uids(archive).unwrap()[0];
+    let id = store.db.message_at(archive, uid).unwrap().unwrap().id;
+    let back = ActionKind::Move { to: "INBOX".into() };
+    record(&mut store.local(), id, back, NOW_MS).unwrap();
+    server.folders.remove("Archive");
+    server.deliver_id("INBOX", "a");
+    let replayed = replay(&mut server, &mut store.local(), ACCOUNT, NOW_MS + UNDO_MS)
+        .await
+        .unwrap();
+    assert_eq!(replayed.done, 1);
+    let got = sync(&mut server, &mut store, "INBOX").await.new_mail;
+    assert_eq!(got.count, 1);
+}

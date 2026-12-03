@@ -62,11 +62,13 @@ pub async fn replay(
     for action in due {
         let result = apply(server, &action, trash.as_deref()).await;
         let key = Key::Action(action.seq);
-        match outcome(result.as_ref().copied()) {
+        match outcome(result.as_ref().map(|_| ())) {
             Outcome::Done => {
                 local.journal.commit(action.seq)?;
                 local.schedule.succeeded(&key);
-                note_restored(local, inbox.as_ref(), &action);
+                if matches!(result, Ok(Applied::Ran)) {
+                    note_restored(local, inbox.as_ref(), &action);
+                }
                 replayed.done += 1;
                 replayed.committed.push(action);
             }
@@ -158,26 +160,35 @@ fn due_actions(local: &Local<'_>, account: &str, now_ms: i64) -> Vec<Action> {
     due
 }
 
+/// What a successful [`apply`] did.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Applied {
+    /// The command went to the server.
+    Ran,
+    /// The message or folder was gone: nothing left to change.
+    Gone,
+}
+
 /// Runs one action. A message or folder that's gone counts as done: there
 /// is nothing left to change.
 async fn apply(
     server: &mut impl MailServer,
     action: &Action,
     trash: Option<&str>,
-) -> std::result::Result<(), NetError> {
+) -> std::result::Result<Applied, NetError> {
     let state = match server.select(&action.target.folder).await {
-        Err(NetError::Refused(_)) => return Ok(()),
+        Err(NetError::Refused(_)) => return Ok(Applied::Gone),
         selected => selected?,
     };
     let uid = match find(&action.target, state.uid_validity) {
         Find::Uid(uid) => uid,
         Find::ByMessageId(id) => match server.search_message_id(&id).await?.first() {
             Some(uid) => *uid,
-            None => return Ok(()),
+            None => return Ok(Applied::Gone),
         },
-        Find::Lost => return Ok(()),
+        Find::Lost => return Ok(Applied::Gone),
     };
-    match server_op(action, trash) {
+    let ran = match server_op(action, trash) {
         ServerOp::SetFlags { add, remove } => {
             for (set, flags) in [(true, add), (false, remove)] {
                 let flags = net_flags(flags);
@@ -189,7 +200,8 @@ async fn apply(
         }
         ServerOp::Move { to } => move_message(server, action, uid, &to).await,
         ServerOp::Expunge => server.delete(&[uid]).await,
-    }
+    };
+    ran.map(|()| Applied::Ran)
 }
 
 /// Without MOVE, a retry after a cut between COPY and the delete would
