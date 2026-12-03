@@ -235,7 +235,7 @@ mod tests {
     }
 
     #[test]
-    fn args_for_some_list_packages_without_always_run_ones() {
+    fn args_for_crates_list_packages_without_always_run_ones() {
         let sel = crates(&["envio-core", "envio-e2e", "envio-mime"]);
         assert_eq!(
             cargo_args(&sel, &["envio-e2e"]),
