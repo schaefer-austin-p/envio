@@ -2,14 +2,20 @@
 //! for tags that never close.
 //!
 //! Each shape is checked twice. The work counter (`envio_mime::take_work`,
-//! see `linear_growth.rs`) is exact: doubling the input must about double
-//! it, whatever the machine is doing. It misses a rescan written with a
-//! plain `str` method, so a timing check backs it up: 16 times the input
-//! should take about 16 times as long (linear), not 256 (quadratic). The
-//! bound of 64 between them holds under coverage on a busy machine, where
-//! the old 4x-input, bound-8 check flaked (#506). The timed sizes are
-//! fixed and large: an optimized `str::find` rescan costs little next to
-//! the debug-built sanitizer, and only shows from about 1 000 tags up.
+//! see `linear_growth.rs`) is the guard: it is exact, so doubling the input
+//! must about double it whatever the machine is doing. A rescan through
+//! the counted primitives (as `skip_len` did before the fix) makes it 4x.
+//!
+//! The counter misses a rescan written with a plain `str` method, so a
+//! coarse timing check backs it up: 16 times the input takes about 16
+//! times as long when linear. A plain `str::find` rescan per hidden tag is
+//! fast next to the debug-built sanitizer: at these sizes it measured a
+//! time ratio of 73 to 117 on an idle machine, not the 256 of a fully
+//! quadratic pass, while linear growth measured 16 idle and up to 39 with
+//! 16 copies of the test under `stress -c 16`. The bound of 64 sits
+//! between; under coverage or heavy load the backstop may miss such a
+//! rescan, the counter never misses a counted one. The old 4x-input,
+//! bound-8 timing check flaked there (#506).
 
 use std::time::{Duration, Instant};
 
@@ -18,12 +24,12 @@ use envio_mime::{RenderOptions, sanitize_html, take_work};
 /// Doubling may cost this much more than double; a quadratic pass gives
 /// about 4.
 const MAX_WORK_RATIO: f64 = 2.2;
-/// Linear growth gives a time ratio near 16 for 16 times the input,
-/// quadratic near 256.
+/// Linear growth gives a time ratio near 16 for 16 times the input; see
+/// the module docs for what a rescan gives.
 const MAX_TIME_RATIO: f64 = 64.0;
-/// The short timed input, in tags; the long one is 16 times this. The
-/// short run takes tens of milliseconds, well above clock precision.
-const TIMED: usize = 1_000;
+/// The short timed input, in tags; the long one is 16 times this. Smaller
+/// inputs hide a plain `str` rescan behind the sanitizer's linear cost.
+const TIMED: usize = 2_000;
 
 fn sanitize(html: &str) -> String {
     sanitize_html(html, &RenderOptions::default()).html
@@ -56,10 +62,10 @@ fn assert_linear(label: &str, make: impl Fn(usize) -> String, expected: &str) {
     assert_eq!(sanitize(&large), expected, "{label} (large)");
 
     let (w1, w2) = (work(&small), work(&large));
-    // `sanitize_html` ticks once per input byte at entry; more means the
-    // passes after the parser count too.
+    // `sanitize_html` ticks once per input byte at entry; the passes after
+    // the parser (here the hidden drop) add several more.
     assert!(
-        w1 > small.len() as u64,
+        w1 > 2 * small.len() as u64,
         "{label}: counter saw {w1} units for {} bytes: it is not wired in",
         small.len()
     );
@@ -81,7 +87,9 @@ fn assert_linear(label: &str, make: impl Fn(usize) -> String, expected: &str) {
 
 #[test]
 fn hidden_void_tags_stay_linear() {
-    for tag in ["bgsound", "basefont", "frame", "input", "wbr"] {
+    // Not `frame`: html5ever ignores it outside a frameset, so it never
+    // reaches the hidden drop.
+    for tag in ["bgsound", "basefont", "input", "wbr"] {
         assert_linear(
             tag,
             |n| {
