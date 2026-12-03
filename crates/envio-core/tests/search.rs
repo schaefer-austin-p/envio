@@ -168,7 +168,11 @@ fn an_offline_account_reports_search_failed() {
     let (failures, _) = server_answer(&h, &SearchScope::All);
     assert_eq!(failures.len(), 1, "{failures:?}");
     // The reachable account was asked.
-    assert_eq!(searches(&good).len(), 1);
+    let text_searches = |server: &TlsServer| {
+        let found = searches(server);
+        found.iter().filter(|(_, c)| c.contains("TEXT")).count()
+    };
+    assert_eq!(text_searches(&good), 1);
 }
 
 #[test]
@@ -209,4 +213,53 @@ fn a_broken_account_is_never_connected_for_a_search() {
         "failed for lack of an inbox, not as a broken account: {failed}"
     );
     assert!(listener.accept().is_err(), "connected a broken account");
+}
+
+/// Server-searches the Inbox of an `Older` server (UID 10 cached, 1 to 9
+/// dated 2020 and outside the window) for "old", returns the rows found.
+fn server_search_old(h: &mut Harness) -> (support::fake::TlsServer, String, Vec<MessageRow>) {
+    let server = serve(Kind::Older);
+    let key = h.seed_account_at("me@example.org", Some("pw"), server.port);
+    h.pin_imap(&key, &server.hex);
+    let eml = b"From: Ada <ada@example.org>\r\nSubject: s\r\n\r\nbody\r\n";
+    h.seed_folder_with(&key, "INBOX", FolderRole::Inbox, &[(10, eml)]);
+    h.start_core();
+    let scope = SearchScope::Account(key.clone());
+    h.send(Command::SearchServer {
+        scope: scope.clone(),
+        query: "old".into(),
+    });
+    let (failures, rows) = server_answer(h, &scope);
+    assert!(failures.is_empty(), "{failures:?}");
+    (server, key, rows)
+}
+
+/// A message found only on the server (older than the sync window) must
+/// survive the next sync while the search results are on screen: the rows
+/// the app holds name it (open, flag, move and delete act on them).
+#[test]
+fn a_result_found_on_the_server_survives_the_next_sync() {
+    let mut h = Harness::unstarted();
+    h.foreground = true;
+    let (server, key, rows) = server_search_old(&mut h);
+    assert_eq!(rows.len(), 10, "nine old messages and the cached one");
+    let since = |server: &TlsServer| {
+        let log = server.log.lock().unwrap();
+        log.iter()
+            .filter(|l| l.contains("UID SEARCH SINCE"))
+            .count()
+    };
+    let before = since(&server);
+    h.send(Command::Refresh {
+        account: Some(key.clone()),
+        ticket: 0,
+    });
+    let end = Instant::now() + Duration::from_secs(10);
+    while since(&server) <= before {
+        assert!(Instant::now() < end, "the refresh never searched");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    // Queued behind the running sync step.
+    let kept = local(&h, SearchScope::Account(key), "old");
+    assert_eq!(kept.len(), 9, "the sync dropped the searched rows");
 }
