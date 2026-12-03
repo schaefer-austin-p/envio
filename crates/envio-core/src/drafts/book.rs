@@ -223,7 +223,6 @@ impl DraftBook {
         let pending = st.throttle.take(compose);
         let was_sent = st.sent.contains(&compose);
         st.closing.remove(&compose);
-        st.shown.remove(&compose);
         st.save_failed.remove(&compose);
         let account = st.accounts.remove(&compose);
         if let Some(account) = &account {
@@ -252,6 +251,8 @@ impl DraftBook {
                 st.closed.insert(compose, id);
             }
         }
+        // After the save above, which records the row it showed.
+        st.shown.remove(&compose);
         if had_draft && let Some(account) = account {
             events.push(Event::LocalDraftsChanged { account });
         }
@@ -612,6 +613,26 @@ mod tests {
         assert_eq!(book.next_due(), None);
         assert_eq!(book.drafts().unwrap().list().unwrap()[0].1.body, "keep");
         assert_eq!(book.id_of(A), None);
+    }
+
+    #[test]
+    fn a_compose_closed_inside_the_throttle_leaves_no_shown_row() {
+        let dir = tempfile::tempdir().unwrap();
+        let book = book(dir.path());
+        book.opened(A, "acct");
+        // Saved while open: the book remembers the row it showed.
+        book.changed(A, input("a"), 0);
+        book.save_due(DRAFT_SAVE_MS);
+        assert_eq!(book.lock().shown.len(), 1);
+        // Typed again, closed before the second is up: the close saves it.
+        book.changed(A, input("b"), 1_500);
+        book.close(A, false);
+        assert!(book.lock().shown.is_empty(), "closed compose kept its row key");
+        // A compose closed with its first-ever save pending as well.
+        book.opened(B, "acct");
+        book.changed(B, input("c"), 2_000);
+        book.close(B, false);
+        assert!(book.lock().shown.is_empty());
     }
 
     #[test]

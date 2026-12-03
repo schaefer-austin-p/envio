@@ -304,6 +304,10 @@ fn undo_after_deleting_a_draft_with_a_newer_save_brings_back_one_row_with_the_ne
     // Before the delete the cached row shows the newer text, once.
     assert_eq!(subjects(&s.rows(s.drafts_folder)), ["edited"]);
     let undo = s.delete_server_row(UserAction::Delete);
+    // Inside the Undo window the newer save keeps its own (local) row.
+    let during = s.rows(s.drafts_folder);
+    assert_eq!(subjects(&during), ["edited"]);
+    assert!(during[0].local_draft.is_some());
     s.h.send(Command::Undo { undo });
     s.h.wait(|e| matches!(e, Event::UndoClosed { undone: true, .. }).then_some(()));
     let rows = s.rows(s.drafts_folder);

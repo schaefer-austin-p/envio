@@ -440,3 +440,24 @@ fn a_quoted_cached_name_round_trips_with_its_quotes_and_backslashes() {
     let a = cached_address(r#""Q\"" <q@example.org>"#).unwrap();
     assert_eq!(a.name.as_deref(), Some(r#"Q""#));
 }
+
+#[test]
+fn of_two_drafts_naming_one_server_copy_the_newer_save_shows_in_either_order() {
+    let named = |subject: &str, updated: i64| {
+        let mut d = draft("a", copy(Some("<m@x>"), None, 1), updated);
+        d.subject = subject.into();
+        d
+    };
+    let old = ("old".to_owned(), named("older text", 10));
+    let new = ("new".to_owned(), named("newer text", 20));
+    for drafts in [vec![new.clone(), old.clone()], vec![old, new]] {
+        let shown = newer_than_server(
+            &drafts,
+            ("a", FolderId(7)),
+            &set(&["<m@x>"]),
+            &mut LocalIds::default(),
+        );
+        assert_eq!(shown.len(), 1);
+        assert_eq!(shown["<m@x>"].subject, "newer text");
+    }
+}
