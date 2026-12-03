@@ -67,5 +67,8 @@ cmake --build "$build" -j "$(nproc)"
 section "tests: notification D-Bus glue (#442)"
 "$root/tests/notify/run.sh"
 
+section "tests: platform theme choice (#494)"
+"$root/tests/theme/run.sh"
+
 section "tests: QML"
 "$root/tests/qml/run.sh"

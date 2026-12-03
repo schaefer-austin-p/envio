@@ -693,6 +693,48 @@ Item {
             compare(c[1].args, [1, "/home/b.txt"])
         }
 
+        // The desktop's file dialog does not block the app (#498): a pick can
+        // arrive after the message was closed, discarded, sent or replaced.
+        function contentOf(item) {
+            const all = []
+            everything(item, all)
+            for (const i of all) if (i.filesImported !== undefined && i.cancelImport !== undefined) return i
+            return null
+        }
+        function test_a_pick_for_this_message_is_attached() {
+            mock.composeReady(1, reply, "", "")
+            page.importedFor = page.compose
+            contentOf(page).filesImported(["/home/a.txt"], null)
+            compare(mock.called("attach").length, 1)
+        }
+        function test_a_late_pick_after_the_message_was_closed_is_dropped() {
+            mock.composeReady(1, reply, "", "")
+            page.importedFor = page.compose
+            page.leave()
+            contentOf(page).filesImported(["/home/a.txt"], null)
+            compare(mock.called("attach").length, 0)
+        }
+        function test_a_late_pick_after_the_message_was_sent_is_dropped() {
+            mock.composeReady(1, reply, "", "")
+            page.importedFor = page.compose
+            page.send()
+            contentOf(page).filesImported(["/home/a.txt"], null)
+            compare(mock.called("attach").length, 0)
+        }
+        function test_a_pick_for_an_earlier_message_is_dropped_on_the_next_one() {
+            mock.composeReady(1, reply, "", "")
+            page.importedFor = 99
+            contentOf(page).filesImported(["/home/a.txt"], null)
+            compare(mock.called("attach").length, 0)
+        }
+        function test_a_hubs_transfer_is_still_handled_after_the_page_is_busy() {
+            mock.composeReady(1, reply, "", "")
+            page.send()
+            const transfer = { id: "t" }
+            contentOf(page).filesImported(["/home/a.txt"], transfer)
+            compare(mock.called("attach").length, 1)
+        }
+
         function test_attach_button_imports() {
             mock.composeReady(1, reply, "", "")
             let asked = 0

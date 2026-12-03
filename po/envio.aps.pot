@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: envio.aps\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-01 22:02+0100\n"
+"POT-Creation-Date: 2026-12-03 12:19+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -649,52 +649,52 @@ msgstr ""
 msgid "Plain text"
 msgstr ""
 
-#: qml/pages/compose/ComposePage.qml:39 qml/pages/compose/FromRow.qml:59
+#: qml/pages/compose/ComposePage.qml:44 qml/pages/compose/FromRow.qml:59
 #: qml/pages/reader/HeaderBlock.qml:17 crates/envio-core/src/text/compose.rs:41
 msgid "From"
 msgstr ""
 
-#: qml/pages/compose/ComposePage.qml:39 qml/pages/compose/ComposePage.qml:378
+#: qml/pages/compose/ComposePage.qml:44 qml/pages/compose/ComposePage.qml:387
 #: qml/pages/reader/HeaderBlock.qml:18 crates/envio-core/src/text/compose.rs:44
 msgid "To"
 msgstr ""
 
-#: qml/pages/compose/ComposePage.qml:39 qml/pages/compose/ComposePage.qml:395
+#: qml/pages/compose/ComposePage.qml:44 qml/pages/compose/ComposePage.qml:404
 #: qml/pages/reader/HeaderBlock.qml:19
 msgid "Cc"
 msgstr ""
 
-#: qml/pages/compose/ComposePage.qml:39 qml/pages/compose/ComposePage.qml:409
+#: qml/pages/compose/ComposePage.qml:44 qml/pages/compose/ComposePage.qml:418
 msgid "Bcc"
 msgstr ""
 
-#: qml/pages/compose/ComposePage.qml:39 qml/pages/compose/SubjectRow.qml:27
+#: qml/pages/compose/ComposePage.qml:44 qml/pages/compose/SubjectRow.qml:27
 #: crates/envio-core/src/text/compose.rs:43
 msgid "Subject"
 msgstr ""
 
-#: qml/pages/compose/ComposePage.qml:279
+#: qml/pages/compose/ComposePage.qml:288
 msgid "Write"
 msgstr ""
 
-#: qml/pages/compose/ComposePage.qml:287
+#: qml/pages/compose/ComposePage.qml:296
 msgid "Attach a file"
 msgstr ""
 
-#: qml/pages/compose/ComposePage.qml:295 qml/pages/inbox/SelectionBar.qml:56
+#: qml/pages/compose/ComposePage.qml:304 qml/pages/inbox/SelectionBar.qml:56
 #: qml/pages/reader/ReaderPage.qml:355
 msgid "More actions"
 msgstr ""
 
-#: qml/pages/compose/ComposePage.qml:306
+#: qml/pages/compose/ComposePage.qml:315
 msgid "Send"
 msgstr ""
 
-#: qml/pages/compose/ComposePage.qml:379
+#: qml/pages/compose/ComposePage.qml:388
 msgid "Cc Bcc"
 msgstr ""
 
-#: qml/pages/compose/ComposePage.qml:437
+#: qml/pages/compose/ComposePage.qml:446
 msgid "Write your message"
 msgstr ""
 

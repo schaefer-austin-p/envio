@@ -12,6 +12,8 @@
 #include <QTranslator>
 #include <QUrl>
 
+#include "portal_theme.h"
+
 namespace {
 
 // qsTr() in QML asks the installed translators; this one answers from the
@@ -63,12 +65,34 @@ void scaleFromGridUnit()
     qputenv("QT_SCALE_FACTOR", QByteArray::number(gridUnit / 8.0));
 }
 
+// Qt 5 shows a native file dialog only through a platform theme, and on a
+// plain Wayland session (Hyprland, Sway) it picks none, so the attach
+// button opened nothing. Ask for the xdg-desktop-portal theme (its chooser
+// is the desktop's own), unless the user chose a theme or this is a Lomiri
+// session (GRID_UNIT_PX, APP_ID or MIR_SOCKET set). A Qt without the plugin
+// ignores the name. Must run before the QGuiApplication exists; returns
+// whether it set the variable, so main() can take it out of the environment
+// again (children such as a browser must not inherit it).
+bool portalThemeOnDesktop()
+{
+    if (!wantsPortalTheme(qgetenv("QT_QPA_PLATFORMTHEME"), lomiriGridUnit(), qEnvironmentVariableIsSet("APP_ID"),
+                          qEnvironmentVariableIsSet("MIR_SOCKET"))) {
+        return false;
+    }
+    qputenv("QT_QPA_PLATFORMTHEME", "xdgdesktopportal");
+    return true;
+}
+
 } // namespace
 
 int main(int argc, char *argv[])
 {
     scaleFromGridUnit();
+    const bool portalTheme = portalThemeOnDesktop();
     const QGuiApplication app(argc, argv);
+    if (portalTheme) {
+        qunsetenv("QT_QPA_PLATFORMTHEME");
+    }
     // Must equal the click name: the confined XDG folders are named after it.
     QGuiApplication::setApplicationName(QStringLiteral(ENVIO_APP_ID));
     QGuiApplication::setOrganizationName(QStringLiteral(ENVIO_APP_ID));

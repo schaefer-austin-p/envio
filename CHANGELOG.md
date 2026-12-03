@@ -60,6 +60,8 @@ https://code.austinschaefer.com/schaefera/envio/milestone/18
 
 ### Fixed
 
+- Desktop: the attach button opens the system file picker (the portal's on
+  Wayland, e.g. Hyprland) instead of doing nothing (#494).
 - A message row no longer keeps its highlight after a touch scroll (#397).
 - Edit on an Outbox message that can no longer be edited closes the empty
   compose page and says why (#405).
