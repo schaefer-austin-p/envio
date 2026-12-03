@@ -1,7 +1,7 @@
 //! The steps that send mail and file it in Sent.
 
 use envio_mime::Address;
-use envio_store::BackendKind;
+use envio_store::{BackendKind, FolderRole};
 use envio_sync::driver::{self, FileOpts};
 use envio_sync::plan::outbox::files_itself;
 use envio_sync::server::MailServer;
@@ -119,8 +119,17 @@ pub(super) async fn file(
         worker.asked.remove(id);
         worker.unfiled.remove(id);
     }
+    // A filed message is in Sent on the server only: Sent is synced in this
+    // run (folders come after filing), or it shows there only at the next
+    // full poll (#510).
+    let sent = (!filed.removed.is_empty())
+        .then(|| worker.store.db.folders(account).unwrap_or_default())
+        .and_then(|folders| folders.into_iter().find(|f| f.role == FolderRole::Sent));
     if let Some(live) = worker.live.get_mut(account) {
         live.relist = filed.relist;
+        if let Some(sent) = sent {
+            live.wants.folders.insert(sent.id);
+        }
     }
     worker.asked.extend(filed.ask.iter().cloned());
     worker.unfiled.extend(filed.unfiled.iter().cloned());

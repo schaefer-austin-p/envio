@@ -331,23 +331,15 @@ fn graph_files_its_sent_mail_itself() {
     assert!(files_itself_for(BackendKind::Imap, "smtp.gmail.com"));
 }
 
-/// An unconfirmed send is filed on a server with no copy in Sent: whether
-/// the user is asked at once, and what the Outbox says of the next look
-/// (tries, not-before).
-fn file_unconfirmed(graph: bool) -> (bool, (u32, i64)) {
-    let r = rig();
-    let account = r.seeded.account.clone();
-    let mut w = opened(&r);
+/// One Outbox item of `account` in `state`, with Sent known.
+fn item_in(w: &mut Worker<'_>, account: &str, state: SendState) -> String {
     w.store
         .db
-        .upsert_folder(&account, "Sent", FolderRole::Sent)
+        .upsert_folder(account, "Sent", FolderRole::Sent)
         .unwrap();
-    if graph {
-        into_graph(&mut w, &account);
-    }
     let new = envio_store::NewOutboxItem {
         send_after_ms: 0,
-        account: account.clone(),
+        account: account.to_owned(),
         message_id: "<a@example.org>".into(),
         queued_at_ms: 1,
         from: "me@example.org".into(),
@@ -361,22 +353,75 @@ fn file_unconfirmed(graph: bool) -> (bool, (u32, i64)) {
         .id;
     // Seeding only (the grep test allows one `set_state` call).
     let seed_state = envio_store::Outbox::set_state;
-    seed_state(&w.store.outbox, &id, SendState::MayHaveBeenSent).unwrap();
+    seed_state(&w.store.outbox, &id, state).unwrap();
+    id
+}
+
+fn file_on(w: &mut Worker<'_>, account: &str, server: &mut Scripted) {
+    tokio::runtime::Builder::new_current_thread()
+        .build()
+        .unwrap()
+        .block_on(file(w, account, server))
+        .unwrap();
+}
+
+/// An unconfirmed send is filed on a server with no copy in Sent: whether
+/// the user is asked at once, and what the Outbox says of the next look
+/// (tries, not-before).
+fn file_unconfirmed(graph: bool) -> (bool, (u32, i64)) {
+    let r = rig();
+    let account = r.seeded.account.clone();
+    let mut w = opened(&r);
+    if graph {
+        into_graph(&mut w, &account);
+    }
+    let id = item_in(&mut w, &account, SendState::MayHaveBeenSent);
     let mut server = Scripted {
         miss: true,
         ..Scripted::default()
     };
-    tokio::runtime::Builder::new_current_thread()
-        .build()
-        .unwrap()
-        .block_on(file(&mut w, &account, &mut server))
-        .unwrap();
+    file_on(&mut w, &account, &mut server);
     let items = w.store.outbox.items().unwrap();
     let meta = &items[0].meta;
     (
         w.asked.contains(&id),
         (meta.resolve_tries, meta.resolve_after_ms),
     )
+}
+
+/// Sent of `account`, if a folder sync of it is wanted.
+fn sent_wanted(w: &Worker<'_>, account: &str) -> bool {
+    let sent = w.store.db.folders(account).unwrap();
+    let sent = sent.iter().find(|f| f.role == FolderRole::Sent).unwrap();
+    w.live[account].wants.folders.contains(&sent.id)
+}
+
+#[test]
+fn a_message_filed_in_sent_has_sent_synced_so_it_shows_there() {
+    let r = rig();
+    let account = r.seeded.account.clone();
+    let mut w = opened(&r);
+    item_in(&mut w, &account, SendState::Accepted);
+    assert!(!sent_wanted(&w, &account));
+    file_on(&mut w, &account, &mut Scripted::default());
+    assert!(w.store.outbox.items().unwrap().is_empty(), "filed");
+    assert!(sent_wanted(&w, &account), "Sent is synced next (#510)");
+}
+
+#[test]
+fn a_filing_that_files_nothing_does_not_sync_sent() {
+    let r = rig();
+    let account = r.seeded.account.clone();
+    let mut w = opened(&r);
+    item_in(&mut w, &account, SendState::Accepted);
+    let mut server = Scripted {
+        miss: true,
+        ..Scripted::default()
+    };
+    server.appends.push_back(quota());
+    file_on(&mut w, &account, &mut server);
+    assert_eq!(w.store.outbox.items().unwrap().len(), 1, "not filed");
+    assert!(!sent_wanted(&w, &account));
 }
 
 #[test]
