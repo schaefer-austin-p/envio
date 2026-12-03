@@ -416,6 +416,19 @@ fn the_last_duplicate_style_declaration_sets_the_size() {
             r#"style="width:100%;max-width:240px;max-width:400px""#,
             r#" width="400""#,
         ),
+        // An `!important` declaration beats a later plain one.
+        (
+            r#"style="width:40px !important;width:100%""#,
+            r#" width="40""#,
+        ),
+        (
+            r#"style="width:30px;width:40px!important;width:100%""#,
+            r#" width="40""#,
+        ),
+        (
+            r#"style="width:30px !important;width:40px !important""#,
+            r#" width="40""#,
+        ),
     ] {
         let html = format!(r#"<img src="https://example.com/a.png" {attrs}>"#);
         assert_eq!(

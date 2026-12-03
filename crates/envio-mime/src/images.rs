@@ -417,15 +417,31 @@ fn size(tag: &Tag, name: &str) -> Option<u32> {
     })
 }
 
-/// The value of the last `name` declaration in an inline `style`: CSS
-/// applies the last one when a property repeats (#197). A trailing
-/// `!important` stays in the value and gives it no precedence.
+/// The value of the `name` declaration CSS applies in an inline `style`:
+/// the last `!important` one, else the last one (#197).
 pub(crate) fn style_value<'s>(style: &'s str, name: &str) -> Option<&'s str> {
     crate::work::tick(style.len());
-    style.rsplit(';').find_map(|declaration| {
-        let (prop, value) = declaration.split_once(':')?;
-        prop.trim().eq_ignore_ascii_case(name).then_some(value)
-    })
+    let mut last = None;
+    for declaration in style.rsplit(';') {
+        let Some((prop, value)) = declaration.split_once(':') else {
+            continue;
+        };
+        if !prop.trim().eq_ignore_ascii_case(name) {
+            continue;
+        }
+        if is_important(value) {
+            return Some(value);
+        }
+        last.get_or_insert(value);
+    }
+    last
+}
+
+/// Whether a declaration's value ends in `!important` (`! IMPORTANT` too).
+fn is_important(value: &str) -> bool {
+    value
+        .rsplit_once('!')
+        .is_some_and(|(_, flag)| flag.trim().eq_ignore_ascii_case("important"))
 }
 
 /// A length as whole pixels: `20`, `20px`, `1.0PX`, `0.5`, ` 20 px`,

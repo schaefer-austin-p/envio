@@ -146,4 +146,7 @@ fn the_last_duplicate_declaration_decides_the_side() {
     assert_eq!(clean(wide), label("Sale"), "{wide}");
     let small = r#"<img src="https://example.com/b.png" alt="Sale" style="width:100%;width:40px;height:40px">"#;
     assert_eq!(clean(small), "", "{small}");
+    // An `!important` declaration beats a later plain one.
+    let important = r#"<img src="https://example.com/b.png" alt="Sale" style="width:100% !important;width:40px;height:40px">"#;
+    assert_eq!(clean(important), label("Sale"), "{important}");
 }
