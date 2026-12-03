@@ -37,8 +37,6 @@
 #include <utility>
 #include <vector>
 
-extern "C" void envio_activate_window(const char* token, int tokenLen);
-
 namespace {
 
 Str str(const char* s)
@@ -47,13 +45,6 @@ Str str(const char* s)
 }
 
 } // namespace
-
-extern "C" {
-bool envio_bus_has_service(const char* name, int len);
-void envio_notify_init(ReplyFn, CardFn, CardFn, TokenFn, CapsFn, OwnerFn);
-void envio_notify_query_caps(unsigned int generation);
-void envio_notify_send(const Card* card);
-}
 
 namespace {
 
