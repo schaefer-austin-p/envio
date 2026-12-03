@@ -169,20 +169,29 @@ fn closing_a_compose_tells_the_list() {
     s.h.wait(|e| matches!(e, Event::LocalDraftsChanged { .. }).then_some(()));
 }
 
-#[test]
-fn a_throttled_text_save_does_not_tell_the_list() {
-    let mut s = seeded();
-    s.start();
-    let c = ComposeId(1);
-    let typed = |body: &str| Command::DraftChanged {
+fn typed(s: &S, c: ComposeId, id: Option<String>, (subject, body): (&str, &str)) -> Command {
+    Command::DraftChanged {
         compose: c,
         draft: DraftInput {
             account: s.key.clone(),
+            draft_id: id,
             to: vec!["ada@example.org".into()],
+            subject: subject.into(),
             body: body.into(),
             ..DraftInput::default()
         },
-    };
+    }
+}
+
+fn wait_saved(s: &S, body: &str) {
+    let end = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    while !s.drafts.list().unwrap().iter().any(|(_, d)| d.body == body) {
+        assert!(std::time::Instant::now() < end, "the save never landed");
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+}
+
+fn start_new(s: &S, c: ComposeId) {
     s.h.send(Command::StartCompose {
         compose: c,
         from: StartFrom::New {
@@ -191,25 +200,52 @@ fn a_throttled_text_save_does_not_tell_the_list() {
         draft_id: None,
         mailto: None,
     });
-    s.h.send(typed("one"));
+}
+
+#[test]
+fn a_later_save_that_changes_the_row_tells_the_list_and_one_that_does_not_stays_quiet() {
+    let mut s = seeded();
+    s.start();
+    let c = ComposeId(1);
+    start_new(&s, c);
+    s.h.send(typed(&s, c, None, ("s", "one")));
     s.h.wait(|e| matches!(e, Event::LocalDraftsChanged { .. }).then_some(()));
-    s.h.send(typed("two"));
-    let end = std::time::Instant::now() + std::time::Duration::from_secs(10);
-    while !s
-        .drafts
-        .list()
-        .unwrap()
-        .iter()
-        .any(|(_, d)| d.body == "two")
-    {
-        assert!(std::time::Instant::now() < end, "the save never landed");
-        std::thread::sleep(std::time::Duration::from_millis(50));
-    }
+    // The body shows in the row's preview: the list must hear of the change.
+    s.h.send(typed(&s, c, None, ("s", "two")));
+    s.h.wait(|e| matches!(e, Event::LocalDraftsChanged { .. }).then_some(()));
+    assert_eq!(s.rows(s.drafts_folder)[0].preview, "two");
+    // Not in the preview (second line) and not in the row: nothing to tell.
+    s.h.send(typed(&s, c, None, ("s", "two\nmore")));
+    wait_saved(&s, "two\nmore");
+    // The save's events follow its file write: give them time to arrive.
+    std::thread::sleep(std::time::Duration::from_millis(500));
     assert!(
         !s.h.events
             .try_iter()
             .any(|e| matches!(e, Event::LocalDraftsChanged { .. }))
     );
+}
+
+#[test]
+fn an_edited_draft_with_a_server_copy_shows_its_new_text_before_the_upload() {
+    let mut s = seeded();
+    let id = s.linked();
+    s.start();
+    let c = ComposeId(1);
+    s.h.send(Command::StartCompose {
+        compose: c,
+        from: StartFrom::New {
+            account: s.key.clone(),
+        },
+        draft_id: Some(id.clone()),
+        mailto: None,
+    });
+    s.h.send(typed(&s, c, Some(id), ("edited", "new body")));
+    wait_saved(&s, "new body");
+    // The window is still open (a wide window keeps it beside the list).
+    let rows = s.rows(s.drafts_folder);
+    assert_eq!(subjects(&rows), ["edited"]);
+    assert_eq!(rows[0].preview, "new body");
 }
 
 #[test]
@@ -257,6 +293,75 @@ fn a_draft_with_edits_the_server_copy_lacks_keeps_its_row_while_leaving() {
     s.start();
     s.delete_server_row(UserAction::Delete);
     assert_eq!(subjects(&s.rows(s.drafts_folder)), ["edited"]);
+}
+
+#[test]
+fn undo_after_deleting_a_draft_with_a_newer_save_brings_back_one_row_with_the_new_text() {
+    let mut s = seeded();
+    let id = s.linked();
+    s.drafts.save(&id, &local(&s.key, "edited", 9)).unwrap();
+    s.start();
+    // Before the delete the cached row shows the newer text, once.
+    assert_eq!(subjects(&s.rows(s.drafts_folder)), ["edited"]);
+    let undo = s.delete_server_row(UserAction::Delete);
+    // Inside the Undo window the newer save keeps its own (local) row.
+    let during = s.rows(s.drafts_folder);
+    assert_eq!(subjects(&during), ["edited"]);
+    assert!(during[0].local_draft.is_some());
+    s.h.send(Command::Undo { undo });
+    s.h.wait(|e| matches!(e, Event::UndoClosed { undone: true, .. }).then_some(()));
+    let rows = s.rows(s.drafts_folder);
+    assert_eq!(subjects(&rows), ["edited"], "one row, no pseudo-row twice");
+    assert_eq!(rows[0].local_draft, None);
+}
+
+/// Three cached server rows (dates 300, 200, 100) in the Drafts folder; the
+/// linked draft names the oldest, `SERVER_ID`.
+fn add_newer_server_rows(s: &S) {
+    let db = Db::open(&s.h.paths().db()).unwrap();
+    let row = db.message_at(s.drafts_folder, 1).unwrap().unwrap();
+    for (uid, id, date) in [(2, "<b@example.org>", 200), (3, "<c@example.org>", 300)] {
+        let message = NewMessage {
+            uid,
+            size: 10,
+            envelope: Envelope {
+                message_id: Some(id.into()),
+                subject: format!("other {uid}"),
+                from: "Me <me@example.org>".into(),
+                to: "Cy <cy@example.org>".into(),
+                date,
+                ..Envelope::default()
+            },
+            flags: row.flags,
+            preview: String::new(),
+        };
+        db.upsert_message(s.drafts_folder, &message).unwrap();
+    }
+}
+
+#[test]
+fn a_page_after_a_cursor_overlays_only_the_row_of_the_edited_draft() {
+    let mut s = seeded();
+    let id = s.linked();
+    s.drafts.save(&id, &local(&s.key, "edited", 9)).unwrap();
+    add_newer_server_rows(&s);
+    s.start();
+    let first = s.rows(s.drafts_folder);
+    assert_eq!(subjects(&first), ["other 3", "other 2", "edited"]);
+    assert!(first.iter().all(|r| r.local_draft.is_none()));
+    // The next page, from the first row's cursor.
+    s.h.send(Command::ListMessages {
+        list: ListRef::Folder(s.drafts_folder),
+        after: Some(first[0].cursor),
+    });
+    let next = s.h.wait(|e| match e {
+        Event::Messages { rows, .. } => Some(rows.clone()),
+        _ => None,
+    });
+    assert_eq!(subjects(&next), ["other 2", "edited"]);
+    // The overlaid row keeps the cached row's place and id.
+    assert_eq!(next[1].id, first[2].id);
+    assert_eq!(next[1].cursor, first[2].cursor);
 }
 
 #[test]

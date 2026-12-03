@@ -108,25 +108,90 @@ pub(super) fn local_rows(
         if copied || going {
             continue;
         }
-        let id = ids.id_of(draft_id);
-        let date = draft.updated_at_ms / 1000;
-        rows.push(MessageRow {
-            id,
-            folder,
-            account: account.to_owned(),
-            cursor: Cursor { date, id },
-            has_attachments: !draft.attachments.is_empty(),
-            from: to_line(&draft.to),
-            from_address: first_address(&draft.to),
-            subject: subject(draft.subject.clone()),
-            preview: preview(&draft.body),
-            date: Some(date),
-            flags: Flags::empty(),
-            local_draft: Some(draft_id.clone()),
-            not_uploaded_text: chip_text(server, draft.updated_at_ms),
-        });
+        rows.push(draft_row(draft_id, draft, (account, folder), ids));
     }
     rows
+}
+
+fn draft_row(
+    draft_id: &str,
+    draft: &Draft,
+    (account, folder): (&str, FolderId),
+    ids: &mut LocalIds,
+) -> MessageRow {
+    let id = ids.id_of(draft_id);
+    let date = draft.updated_at_ms / 1000;
+    MessageRow {
+        id,
+        folder,
+        account: account.to_owned(),
+        cursor: Cursor { date, id },
+        has_attachments: !draft.attachments.is_empty(),
+        from: to_line(&draft.to),
+        from_address: first_address(&draft.to),
+        subject: subject(draft.subject.clone()),
+        preview: preview(&draft.body),
+        date: Some(date),
+        flags: Flags::empty(),
+        local_draft: Some(draft_id.to_owned()),
+        not_uploaded_text: chip_text(&draft.server, draft.updated_at_ms),
+    }
+}
+
+/// Drafts that have a server copy the latest save has not reached (not
+/// uploaded yet, offline, or its window still open), by each Message-ID the
+/// copy goes by. The Drafts list shows the cached server row, so these say
+/// what its text is meanwhile (#495).
+pub(super) fn newer_than_server(
+    drafts: &[(String, Draft)],
+    (account, folder): (&str, FolderId),
+    on_server: &HashSet<String>,
+    ids: &mut LocalIds,
+) -> HashMap<String, MessageRow> {
+    let mut out = HashMap::new();
+    let mut newest: HashMap<String, i64> = HashMap::new();
+    for (draft_id, draft) in drafts {
+        let server = &draft.server;
+        if draft.account != account
+            || server.incomplete
+            || ids.held.contains(draft_id)
+            || server.uploaded_ms == draft.updated_at_ms
+        {
+            continue;
+        }
+        let names = server
+            .message_id
+            .iter()
+            .chain(server.earlier.iter())
+            .chain(server.pending_id.iter())
+            .map(|id| id.trim())
+            .filter(|id| on_server.contains(*id));
+        for name in names {
+            // Two drafts naming one copy: the newer save shows.
+            if newest.get(name).is_none_or(|at| draft.updated_at_ms >= *at) {
+                newest.insert(name.to_owned(), draft.updated_at_ms);
+                out.insert(
+                    name.to_owned(),
+                    draft_row(draft_id, draft, (account, folder), ids),
+                );
+            }
+        }
+    }
+    out
+}
+
+/// The cached row `row` with the text of the newer local draft `newer`: the
+/// row keeps its id and place (it is still the server message).
+pub(super) fn with_newer_text(row: MessageRow, newer: &MessageRow) -> MessageRow {
+    MessageRow {
+        from: newer.from.clone(),
+        from_address: newer.from_address.clone(),
+        subject: newer.subject.clone(),
+        preview: newer.preview.clone(),
+        has_attachments: newer.has_attachments,
+        not_uploaded_text: newer.not_uploaded_text.clone(),
+        ..row
+    }
 }
 
 /// The first non-empty line of the body, trimmed, about 100 characters.
