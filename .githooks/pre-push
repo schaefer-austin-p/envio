@@ -1,0 +1,27 @@
+#!/bin/sh
+# Runs the repo's lint before every push, so a warning is caught here and
+# not after a CI round trip: the Format and Lint steps of the `rust` job in
+# .forgejo/workflows/ci.yml (the Qt-side checks need the CI image and stay
+# in CI). Activate once per clone with `git config core.hooksPath .githooks`.
+# Skip once with `git push --no-verify`.
+#
+# A push that only deletes branches or tags (or pushes nothing: git sends
+# no lines on stdin then) has nothing to lint.
+set -e
+
+LINT="cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings"
+
+zero=0000000000000000000000000000000000000000
+push=
+while read -r _ local_sha _ _; do
+  case $local_sha in
+    "$zero" | "") ;;
+    *) push=1 ;;
+  esac
+done
+
+if [ -z "$push" ]; then
+  exit 0
+fi
+
+exec sh -c "$LINT"
