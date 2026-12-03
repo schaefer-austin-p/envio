@@ -25,9 +25,15 @@ image=${STALWART_IMAGE:-stalwartlabs/stalwart:v1.0.3@sha256:73c684a84c24f5b4206e
 name=${STALWART_NAME:-envio-stalwart}
 host=${STALWART_HOST:-127.0.0.1}
 # docker run -p takes an address, not a name, to publish on.
-case "$host" in
-  *[!0-9.]* | "") echo "up.sh: STALWART_HOST must be an IPv4 address, not '$host'" >&2; exit 1 ;;
-esac
+# Checked before anything touches a container, so a mistyped address
+# never removes a running server of the same name.
+ipv4() {
+  local d='(0|[1-9][0-9]{0,2})'
+  [[ $1 =~ ^$d\.$d\.$d\.$d$ ]] || return 1
+  local o
+  for o in "${BASH_REMATCH[@]:1}"; do [ "$((10#$o))" -le 255 ] || return 1; done
+}
+ipv4 "$host" || { echo "up.sh: STALWART_HOST must be an IPv4 address, not '$host'" >&2; exit 1; }
 admin_pw=$(LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c 24 || true)
 [ "${#admin_pw}" -eq 24 ] || { echo "up.sh: no random admin password" >&2; exit 1; }
 admin="admin:$admin_pw"
