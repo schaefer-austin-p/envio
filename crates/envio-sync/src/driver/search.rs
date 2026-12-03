@@ -19,8 +19,9 @@ pub const SERVER_SEARCH_LIMIT: usize = 200;
 /// Asks the server which messages of the folder contain `text`, fetches the
 /// envelopes of those not cached (in batches of [`BATCH`]) and caches them
 /// like synced rows, and returns the row ids of every match, cached or
-/// fetched. A message older than the sync window stays cached until the
-/// folder's next sync drops it (an open reader keeps its own copy).
+/// fetched. A message older than the sync window stays cached only if the
+/// caller passes the UIDs of the rows to the folder's next sync as `Kept`
+/// (the worker does, as for "Load older"); otherwise that sync drops it.
 ///
 /// A folder whose UIDVALIDITY changed since its last sync is refused: the
 /// cached UIDs name other messages, and the next sync resets the folder.

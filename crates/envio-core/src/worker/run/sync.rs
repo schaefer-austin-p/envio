@@ -121,6 +121,15 @@ pub(super) async fn search_server(
     let ids = driver::search_server(server, &mut worker.store.local(), folder, query)
         .await
         .map_err(|e| imap_error(worker.kind_of(account), &e))?;
+    // Found mail older than the sync window stays cached like what "Load
+    // older" fetched: the next sync would drop it while the results (and
+    // the reader, a flag, a move) still name it.
+    let uids: Vec<u32> = ids
+        .iter()
+        .filter_map(|id| worker.store.db.message(*id).ok().map(|m| m.uid))
+        .collect();
+    let floor = worker.floors.remove(&folder).unwrap_or_default();
+    worker.floors.insert(folder, floor.with(&uids));
     // Mail found there may be new to the cache.
     worker.emit(Event::MessagesChanged {
         folders: vec![folder],
