@@ -4,7 +4,10 @@
 # Docker daemon and against CI's dind daemon (DOCKER_HOST set): the tests
 # reach the published ports on STALWART_HOST.
 #
-# The recovery admin password is random per start and is not printed:
+# The ports are published on STALWART_HOST only (127.0.0.1 by default; in CI
+# the dind daemon's address on the job's network), never on every interface,
+# so STALWART_HOST must be an IPv4 address of the Docker daemon's host, not a
+# name. The recovery admin password is random per start and is not printed:
 # only this script signs in as admin. It is not secret from other local users
 # while the container runs (docker inspect, curl's argv), which a throwaway
 # test server accepts.
@@ -21,6 +24,16 @@ set -euo pipefail
 image=${STALWART_IMAGE:-stalwartlabs/stalwart:v1.0.3@sha256:73c684a84c24f5b4206ec266a8deb8986fe44a9f623997e07f084388d943c8bd}
 name=${STALWART_NAME:-envio-stalwart}
 host=${STALWART_HOST:-127.0.0.1}
+# docker run -p takes an address, not a name, to publish on.
+# Checked before anything touches a container, so a mistyped address
+# never removes a running server of the same name.
+ipv4() {
+  local d='(0|[1-9][0-9]{0,2})'
+  [[ $1 =~ ^$d\.$d\.$d\.$d$ ]] || return 1
+  local o
+  for o in "${BASH_REMATCH[@]:1}"; do [ "$((10#$o))" -le 255 ] || return 1; done
+}
+ipv4 "$host" || { echo "up.sh: STALWART_HOST must be an IPv4 address, not '$host'" >&2; exit 1; }
 admin_pw=$(LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c 24 || true)
 [ "${#admin_pw}" -eq 24 ] || { echo "up.sh: no random admin password" >&2; exit 1; }
 admin="admin:$admin_pw"
@@ -35,7 +48,7 @@ while IFS= read -r l; do labels+=("$l"); done < <(stalwart_owner_labels)
 docker rm -f "$name" >/dev/null 2>&1 || true
 docker run -d --rm --name "$name" ${labels[@]+"${labels[@]}"} \
   -e STALWART_RECOVERY_ADMIN="$admin" \
-  -p 993 -p 143 -p 465 -p 587 -p 8080 \
+  -p "$host::993" -p "$host::143" -p "$host::465" -p "$host::587" -p "$host::8080" \
   --entrypoint timeout "$image" 7200 \
   /usr/local/bin/stalwart --config /etc/stalwart/config.json >/dev/null
 
