@@ -1,5 +1,6 @@
 import QtQuick 2.15
 import QtTest 1.2
+import QtQuick.Window 2.15
 import "../../qml/platform"
 import "../../qml/components"
 import "../../qml/pages"
@@ -28,8 +29,11 @@ Item {
         name: "AirmailFrame"
         when: windowShown
 
-        function init() { thm.name = "carbon"; thm.darkMode = "light"; thm.roundedDisplay = true }
-        function cleanup() { sheet.close(); dialog.close() }
+        function init() {
+            thm.name = "carbon"; thm.darkMode = "light"; thm.roundedDisplay = true
+            thm.windowVisibility = Window.AutomaticVisibility
+        }
+        function cleanup() { sheet.close(); dialog.close(); fsCore.fullscreen = false }
 
         function alpha(canvas, x, y) {
             return canvas.getContext("2d").getImageData(x, y, 1, 1).data[3]
@@ -90,8 +94,8 @@ Item {
             compare(ctx.getImageData(50, 5, 1, 1).data[0], 0x1F)
         }
 
-        // The top edge meets the system bar, so the top corners are square;
-        // the bottom ones meet the display's rounded corners.
+        // Windowed, the top edge meets the system bar, so the top corners are
+        // square; the bottom ones meet the display's rounded corners.
         function test_top_corners_are_square_bottom_rounded() {
             compare(thm.frameTopOuterRadius, 0)
             thm.name = "airmail"
@@ -108,6 +112,95 @@ Item {
             compare(alpha(c, 197, 2), 255)
             compare(alpha(c, 2, 297), 0)
             compare(alpha(c, 197, 297), 0)
+        }
+
+        // Repaints the ring and waits until the top band is drawn.
+        function painted(c) {
+            tryVerify(function() { return c.available })
+            c.requestPaint()
+            wait(100)
+            tryVerify(function() { return alpha(c, 100, 4) === 255 }, 2000)
+        }
+
+        // #81: in fullscreen the indicator panel is gone, so the top corners
+        // meet the display's rounded corners: the top radius follows the
+        // window and equals the bottom one, in light and dark.
+        function test_fullscreen_rounds_the_top_corners_data() {
+            return [{ tag: "light", mode: "light" }, { tag: "dark", mode: "dark" }]
+        }
+        function test_fullscreen_rounds_the_top_corners(data) {
+            thm.name = "airmail"
+            thm.darkMode = data.mode
+            const c = frame.ring
+            painted(c)
+            compare(alpha(c, 2, 2), 255)       // windowed: square, the band fills it
+            compare(alpha(c, 197, 2), 255)
+            thm.windowVisibility = Window.FullScreen
+            verify(thm.fullscreen)
+            compare(thm.frameTopOuterRadius, thm.frameOuterRadius)
+            compare(thm.frameTopOuterRadius, 30)
+            tryVerify(function() { return alpha(c, 2, 2) === 0 }, 2000)
+            compare(alpha(c, 2, 2), 0)         // outside the top outer radius
+            compare(alpha(c, 197, 2), 0)
+            compare(alpha(c, 2, 297), 0)       // the bottom ones as before
+            compare(alpha(c, 197, 297), 0)
+            compare(alpha(c, 100, 4), 255)     // the top band is still whole
+            compare(alpha(c, 4, 150), 255)
+            compare(alpha(c, 100, 150), 0)     // inside the ring
+            // Back to windowed: square again.
+            thm.windowVisibility = Window.Windowed
+            compare(thm.frameTopOuterRadius, 0)
+            tryVerify(function() { return alpha(c, 2, 2) === 255 }, 2000)
+            compare(alpha(c, 197, 2), 255)
+        }
+
+        // Only a rounded display rounds them: fullscreen on a square screen,
+        // and Carbon, keep the top corners square.
+        function test_fullscreen_on_a_square_display_stays_square() {
+            thm.windowVisibility = Window.FullScreen
+            compare(thm.frameTopOuterRadius, 0)   // Carbon
+            thm.name = "airmail"
+            thm.roundedDisplay = false
+            compare(thm.frameTopOuterRadius, 0)
+            const c = frame.ring
+            painted(c)
+            compare(alpha(c, 0, 0), 255)
+            compare(alpha(c, 199, 0), 255)
+        }
+
+        // Maximized and the other states keep the indicator panel.
+        function test_only_fullscreen_rounds_the_top() {
+            thm.name = "airmail"
+            for (const v of [Window.Windowed, Window.Maximized, Window.AutomaticVisibility, Window.Minimized]) {
+                thm.windowVisibility = v
+                verify(!thm.fullscreen)
+                compare(thm.frameTopOuterRadius, 0)
+            }
+        }
+
+        // The setting turns the window fullscreen, and the window's state
+        // reaches the ring, wired as Main.qml wires it: WindowMode drives the
+        // window's visibility, Theme reads it back.
+        function test_the_setting_turns_on_fullscreen_and_rounds_the_ring() {
+            const w = fsWindow
+            fsCore.fullscreen = false
+            tryVerify(function() { return w.visible })
+            verify(w.visibility !== Window.FullScreen)
+            verify(!fsTheme.fullscreen)
+            const c = fsFrame.ring
+            painted(c)
+            compare(alpha(c, 2, 2), 255)
+            fsCore.fullscreen = true
+            compare(fsMode.visibility, Window.FullScreen)
+            tryCompare(w, "visibility", Window.FullScreen)
+            verify(fsTheme.fullscreen)
+            compare(fsTheme.frameTopOuterRadius, 30)
+            tryVerify(function() { return alpha(c, 2, 2) === 0 }, 2000)
+            fsCore.fullscreen = false
+            tryVerify(function() { return w.visibility !== Window.FullScreen })
+            verify(!fsTheme.fullscreen)
+            compare(fsTheme.frameTopOuterRadius, 0)
+            tryVerify(function() { return alpha(c, 2, 2) === 255 }, 2000)
         }
 
         // #343: in a square window (desktop) the stripes reach the bottom
@@ -240,6 +333,19 @@ Item {
             s.destroy()
             c.destroy()
         }
+    }
+
+    // A window wired like Main.qml's (#81), on a stand-in phone session.
+    MockCore { id: fsCore }
+    Window {
+        id: fsWindow
+        width: 200
+        height: 300
+        visible: true
+        visibility: fsMode.visibility
+        WindowMode { id: fsMode; phoneSession: true; source: Qt.resolvedUrl("StubFullscreen.qml"); fullscreen: fsCore.fullscreen }
+        Theme { id: fsTheme; name: "airmail"; darkMode: "light"; roundedDisplay: true; windowVisibility: fsWindow.visibility }
+        AirmailFrame { id: fsFrame; theme: fsTheme; width: 200; height: 300 }
     }
 
     Component {
