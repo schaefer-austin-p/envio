@@ -8,7 +8,8 @@
 # no lines on stdin then) has nothing to lint.
 set -e
 
-LINT="${LINT:-cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings}"
+# Not read from the environment: a stray exported LINT would skip the checks.
+LINT="cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings"
 
 zero=0000000000000000000000000000000000000000
 push=

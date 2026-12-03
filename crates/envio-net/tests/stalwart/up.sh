@@ -5,9 +5,12 @@
 # reach the published ports on STALWART_HOST.
 #
 # The ports are published on STALWART_HOST only (127.0.0.1 by default; in CI
-# the dind daemon's address on the job's network), never on every interface.
-# The recovery admin password is random per start and lives only in this
-# script, the only thing that signs in as admin.
+# the dind daemon's address on the job's network), never on every interface,
+# so STALWART_HOST must be an IPv4 address of the Docker daemon's host, not a
+# name. The recovery admin password is random per start and is not printed:
+# only this script signs in as admin. It is not secret from other local users
+# while the container runs (docker inspect, curl's argv), which a throwaway
+# test server accepts.
 #
 # Stalwart 1.0 starts in bootstrap mode without a config file, so: bootstrap
 # through its JMAP API, restart, add the STARTTLS listeners and the test users (alice and bob for envio-net,
