@@ -149,6 +149,7 @@ pub(super) fn newer_than_server(
     ids: &mut LocalIds,
 ) -> HashMap<String, MessageRow> {
     let mut out = HashMap::new();
+    let mut newest: HashMap<String, i64> = HashMap::new();
     for (draft_id, draft) in drafts {
         let server = &draft.server;
         if draft.account != account
@@ -166,10 +167,14 @@ pub(super) fn newer_than_server(
             .map(|id| id.trim())
             .filter(|id| on_server.contains(*id));
         for name in names {
-            out.insert(
-                name.to_owned(),
-                draft_row(draft_id, draft, (account, folder), ids),
-            );
+            // Two drafts naming one copy: the newer save shows.
+            if newest.get(name).is_none_or(|at| draft.updated_at_ms >= *at) {
+                newest.insert(name.to_owned(), draft.updated_at_ms);
+                out.insert(
+                    name.to_owned(),
+                    draft_row(draft_id, draft, (account, folder), ids),
+                );
+            }
         }
     }
     out
@@ -183,7 +188,6 @@ pub(super) fn with_newer_text(row: MessageRow, newer: &MessageRow) -> MessageRow
         from_address: newer.from_address.clone(),
         subject: newer.subject.clone(),
         preview: newer.preview.clone(),
-        date: newer.date,
         has_attachments: newer.has_attachments,
         not_uploaded_text: newer.not_uploaded_text.clone(),
         ..row

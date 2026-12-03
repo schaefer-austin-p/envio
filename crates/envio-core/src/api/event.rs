@@ -153,7 +153,8 @@ pub enum Event {
         folders: Vec<FolderId>,
     },
     /// The local drafts of `account` changed in a way the Drafts list shows
-    /// (made, closed, deleted, uploaded). Not sent for throttled saves.
+    /// (made, closed, deleted, uploaded, or a save that changed the row's
+    /// recipients, subject, first body line or attachments).
     LocalDraftsChanged {
         account: String,
     },

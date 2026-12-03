@@ -217,6 +217,8 @@ fn a_later_save_that_changes_the_row_tells_the_list_and_one_that_does_not_stays_
     // Not in the preview (second line) and not in the row: nothing to tell.
     s.h.send(typed(&s, c, None, ("s", "two\nmore")));
     wait_saved(&s, "two\nmore");
+    // The save's events follow its file write: give them time to arrive.
+    std::thread::sleep(std::time::Duration::from_millis(500));
     assert!(
         !s.h.events
             .try_iter()
