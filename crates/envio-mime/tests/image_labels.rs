@@ -138,3 +138,12 @@ fn a_label_does_not_make_its_cell_text() {
     assert!(html.contains("<table"), "{html}");
     assert!(html.contains(&label("Avatar")), "{html}");
 }
+
+#[test]
+fn the_last_duplicate_declaration_decides_the_side() {
+    // CSS applies the last declaration of a property (#197).
+    let wide = r#"<img src="https://example.com/b.png" alt="Sale" style="width:40px;width:100%;height:40px">"#;
+    assert_eq!(clean(wide), label("Sale"), "{wide}");
+    let small = r#"<img src="https://example.com/b.png" alt="Sale" style="width:100%;width:40px;height:40px">"#;
+    assert_eq!(clean(small), "", "{small}");
+}

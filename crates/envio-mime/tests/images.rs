@@ -400,3 +400,28 @@ fn counts_a_blocked_url_once() {
     assert_eq!(r.blocked_images, 1);
     assert_eq!(r.html.matches("[image]").count(), 5);
 }
+
+/// CSS applies the last declaration of a property, so a repeated
+/// `width`, `height` or `max-width` takes its last value (#197).
+#[test]
+fn the_last_duplicate_style_declaration_sets_the_size() {
+    for (attrs, out) in [
+        (
+            r#"style="width:40px;width:300px;height:20px;height:150px""#,
+            r#" width="300" height="150""#,
+        ),
+        (r#"style="width:40px;width:100%""#, r#" width="600""#),
+        (r#"style="width:100%;width:40px""#, r#" width="40""#),
+        (
+            r#"style="width:100%;max-width:240px;max-width:400px""#,
+            r#" width="400""#,
+        ),
+    ] {
+        let html = format!(r#"<img src="https://example.com/a.png" {attrs}>"#);
+        assert_eq!(
+            sanitize_html(&html, &allowed()).html,
+            format!(r#"<img src="https://example.com/a.png"{out}>"#),
+            "{attrs}"
+        );
+    }
+}

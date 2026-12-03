@@ -417,9 +417,12 @@ fn size(tag: &Tag, name: &str) -> Option<u32> {
     })
 }
 
+/// The value of the last `name` declaration in an inline `style`: CSS
+/// applies the last one when a property repeats (#197). A trailing
+/// `!important` stays in the value and gives it no precedence.
 pub(crate) fn style_value<'s>(style: &'s str, name: &str) -> Option<&'s str> {
     crate::work::tick(style.len());
-    style.split(';').find_map(|declaration| {
+    style.rsplit(';').find_map(|declaration| {
         let (prop, value) = declaration.split_once(':')?;
         prop.trim().eq_ignore_ascii_case(name).then_some(value)
     })
