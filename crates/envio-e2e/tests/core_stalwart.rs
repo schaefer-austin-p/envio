@@ -555,10 +555,14 @@ async fn a_first_sync_in_parts_lets_a_list_through() {
     let Some((server, _turn)) = find().await else {
         return;
     };
-    // More than two parts of the Inbox (a part is 100 messages) for a new user.
-    let user = "heidi";
-    {
+    // More than two parts of the Inbox (a part is 100 messages) for a new
+    // account. The user is this test's alone (#203), and a run against a
+    // server that kept an earlier run's mail counts from what is already
+    // there.
+    let user = "peggy";
+    let before = {
         let mut session = server.imap(&creds(user)).await;
+        let before = session.select("INBOX").await.unwrap().exists as usize;
         for n in 0..250 {
             let id = message_id();
             let subject = format!("Bulk {n}");
@@ -568,7 +572,9 @@ async fn a_first_sync_in_parts_lets_a_list_through() {
                 .unwrap();
         }
         session.logout().await.unwrap();
-    }
+        before
+    };
+    let want = before + 250;
     let run = CoreRun::start(LevelFilter::Info);
     let account = run.add_account(&server, user);
     // While the Inbox comes in part by part, a list is answered at once.
@@ -607,9 +613,9 @@ async fn a_first_sync_in_parts_lets_a_list_through() {
     let inbox = inbox.get().expect("the Inbox was listed");
     let mut count = 0;
     let end = Instant::now() + NET;
-    while count < 250 && Instant::now() < end {
+    while count < want && Instant::now() < end {
         count = run.rows(inbox).len();
         std::thread::sleep(Duration::from_millis(100));
     }
-    assert_eq!(count, 250);
+    assert_eq!(count, want, "{before} were there before the 250");
 }

@@ -119,12 +119,55 @@ fn quote_depth_is_clamped() {
     assert_eq!(rich(&spaced).matches("<blockquote").count(), 10);
 }
 
+/// The fastest of a few runs of `rich` on `line`: the least disturbed by
+/// whatever else the machine is doing.
+fn fastest(line: &str) -> std::time::Duration {
+    (0..5)
+        .map(|_| {
+            let began = std::time::Instant::now();
+            std::hint::black_box(rich(std::hint::black_box(line)));
+            began.elapsed()
+        })
+        .min()
+        .unwrap()
+}
+
+/// How much longer `line_of(16 * n)` takes than `line_of(n)`. Linear work
+/// grows about 16 times, quadratic about 256 times; the bound of 64 between
+/// them holds on a slow or busy machine, where an absolute time would not
+/// (#28). The ratio needs no clock precision beyond the short run's few
+/// milliseconds, which `MIN_SHORT` makes sure of.
+fn growth(line_of: impl Fn(usize) -> String) -> f64 {
+    const MIN_SHORT: std::time::Duration = std::time::Duration::from_millis(2);
+    let mut n = 1_000;
+    loop {
+        let short = fastest(&line_of(n));
+        if short >= MIN_SHORT || n >= 1_000_000 {
+            let long = fastest(&line_of(16 * n));
+            return long.as_secs_f64() / short.as_secs_f64().max(1e-9);
+        }
+        n *= 2;
+    }
+}
+
 #[test]
 fn linkify_is_linear_on_one_long_line() {
-    // About 200 000 candidates, none at a word boundary.
-    let line = "xwww.".repeat(200_000);
-    assert!(!rich(&line).contains("<a "));
+    // The growth first: a quadratic regression fails there in seconds, not
+    // minutes on the long lines below.
+    // Candidates, none at a word boundary.
+    let candidates = |n: usize| "xwww.".repeat(n);
+    let ratio = growth(candidates);
+    assert!(
+        ratio < 64.0,
+        "16 times the candidates took {ratio:.1} times as long"
+    );
+    assert!(!rich(&candidates(200_000)).contains("<a "));
     // A long run of trailing punctuation to trim.
-    let line = format!("https://a{}", ".)".repeat(500_000));
-    assert!(rich(&line).contains(r#"<a href="https://a">"#));
+    let trailing = |n: usize| format!("https://a{}", ".)".repeat(n));
+    let ratio = growth(trailing);
+    assert!(
+        ratio < 64.0,
+        "16 times the punctuation took {ratio:.1} times as long"
+    );
+    assert!(rich(&trailing(500_000)).contains(r#"<a href="https://a">"#));
 }

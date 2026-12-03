@@ -529,6 +529,46 @@ fn export_keeps_a_title_with_a_slash_whole() {
     assert_eq!(path, out.path().join("Q4 review - planning.ics"));
 }
 
+/// Exports the invite whose SUMMARY is `summary` and returns the file's name.
+fn exported_name(summary: &str) -> String {
+    let mail = String::from_utf8(request(0))
+        .unwrap()
+        .replace("SUMMARY:Planning", &format!("SUMMARY:{summary}"));
+    let s = seeded(&[mail.into_bytes()]);
+    let id = s.id_of(1);
+    let out = tempfile::tempdir().unwrap();
+    s.h.send(Command::ExportInvite {
+        id,
+        dir: out.path().to_owned(),
+    });
+    let path = s.h.wait(|e| match e {
+        Event::InviteExported { path, .. } => Some(path.clone()),
+        _ => None,
+    });
+    assert_eq!(path.parent(), Some(out.path()));
+    assert!(path.is_file());
+    path.file_name().unwrap().to_str().unwrap().to_owned()
+}
+
+#[test]
+fn export_of_an_untitled_invite_falls_back_to_invite_ics() {
+    assert_eq!(exported_name(""), "invite.ics");
+    assert_eq!(exported_name("..."), "invite.ics");
+}
+
+#[test]
+fn export_cuts_a_long_title_short_and_keeps_the_extension() {
+    let name = exported_name(&"Quarterly planning ".repeat(30));
+    assert!(name.ends_with(".ics"), "{name}");
+    assert!(name.starts_with("Quarterly planning Quarterly"), "{name}");
+    // Well under the usual 255-byte file-name limit, extension included.
+    assert!(name.len() <= 255, "{} bytes", name.len());
+    assert!(
+        name.len() < "Quarterly planning ".repeat(30).len(),
+        "{name}"
+    );
+}
+
 #[test]
 fn export_of_mail_without_an_invite_fails_with_a_notice() {
     let plain = b"From: Ada <ada@example.org>\r\nSubject: hi\r\n\r\nno invite\r\n".to_vec();
