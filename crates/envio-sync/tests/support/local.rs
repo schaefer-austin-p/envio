@@ -5,6 +5,7 @@ use std::path::PathBuf;
 use envio_store::{Bodies, Db, Drafts, Folder, Journal, ListRef, Outbox};
 use envio_sync::Schedule;
 use envio_sync::driver::Local;
+use envio_sync::newmail::Restored;
 use tempfile::TempDir;
 
 pub const ACCOUNT: &str = "1700";
@@ -19,6 +20,7 @@ pub struct Store {
     pub outbox: Outbox,
     pub drafts: Drafts,
     pub schedule: Schedule,
+    pub restored: Restored,
 }
 
 impl Store {
@@ -31,6 +33,7 @@ impl Store {
             outbox: Outbox::open(&dir.path().join("outbox")).unwrap(),
             drafts: Drafts::open(&dir.path().join("drafts")).unwrap(),
             schedule: Schedule::default(),
+            restored: Restored::default(),
             db_path: PathBuf::new(),
             dir,
         }
@@ -52,6 +55,7 @@ impl Store {
             journal: &mut self.journal,
             outbox: &self.outbox,
             schedule: &mut self.schedule,
+            restored: &mut self.restored,
         }
     }
 
@@ -63,6 +67,7 @@ impl Store {
             journal: &mut self.journal,
             outbox: &self.outbox,
             schedule: &mut self.schedule,
+            restored: &mut self.restored,
         };
         (local, &self.drafts)
     }

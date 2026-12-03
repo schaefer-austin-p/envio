@@ -3,7 +3,7 @@
 use std::collections::HashSet;
 
 use envio_net::NetError;
-use envio_store::{Action, ActionKind, FolderRole};
+use envio_store::{Action, ActionKind, FolderId, FolderRole};
 
 use super::Local;
 use super::folders::apply_flags;
@@ -50,6 +50,10 @@ pub async fn replay(
         return Ok(Replayed::default());
     }
     let due = due_actions(local, account, now_ms);
+    let inbox = folders
+        .iter()
+        .find(|folder| folder.role == FolderRole::Inbox)
+        .map(|folder| (folder.id, folder.path.clone()));
     let trash = folders
         .into_iter()
         .find(|folder| folder.role == FolderRole::Trash)
@@ -62,6 +66,7 @@ pub async fn replay(
             Outcome::Done => {
                 local.journal.commit(action.seq)?;
                 local.schedule.succeeded(&key);
+                note_restored(local, inbox.as_ref(), &action);
                 replayed.done += 1;
                 replayed.committed.push(action);
             }
@@ -101,6 +106,18 @@ pub async fn replay(
         local.journal.compact()?;
     }
     Ok(replayed)
+}
+
+/// A Move into the Inbox gives the message a new Inbox UID: remember its
+/// Message-ID so the Inbox's next sync does not call it new mail (#237).
+/// Without a Message-ID it can't be told apart and may notify.
+fn note_restored(local: &mut Local<'_>, inbox: Option<&(FolderId, String)>, action: &Action) {
+    let (Some((id, path)), ActionKind::Move { to }) = (inbox, &action.kind) else {
+        return;
+    };
+    if let (true, Some(message_id)) = (to == path, &action.target.message_id) {
+        local.restored.add(*id, message_id);
+    }
 }
 
 /// Identifies a message across actions: its Message-ID, else its place.

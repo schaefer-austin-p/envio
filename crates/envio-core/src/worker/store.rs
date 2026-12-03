@@ -11,6 +11,7 @@ use envio_store::{
 };
 use envio_sync::Schedule;
 use envio_sync::driver::{Local, Unsent};
+use envio_sync::newmail::Restored;
 use envio_sync::plan::sync::window_start;
 
 use super::token::TokenCells;
@@ -37,6 +38,8 @@ pub(crate) struct Store {
     /// The access tokens of OAuth accounts (the refresh tokens are in `tokens`).
     pub token_cells: TokenCells,
     pub schedule: Schedule,
+    /// Mail replay moved into an Inbox, kept from new-mail counts (#237).
+    pub restored: Restored,
     /// `settings.json`: loaded at open, replaced only after a save worked.
     pub settings: Settings,
     /// `contacts.json`.
@@ -110,6 +113,7 @@ impl Store {
             tokens: Rc::clone(&tokens),
             token_cells: TokenCells::new(config.oauth.clone(), config.roots.clone(), tokens),
             schedule: Schedule::default(),
+            restored: Restored::default(),
             // A file that cannot be read or set aside is not worth refusing
             // mail for: start from the defaults.
             settings: load_settings(&paths.settings()).unwrap_or_else(|e| {
@@ -151,6 +155,7 @@ impl Store {
             journal: &mut self.journal,
             outbox: &self.outbox,
             schedule: &mut self.schedule,
+            restored: &mut self.restored,
         }
     }
 
@@ -162,6 +167,7 @@ impl Store {
             journal: &mut self.journal,
             outbox: &self.outbox,
             schedule: &mut self.schedule,
+            restored: &mut self.restored,
         };
         (local, &*self.drafts)
     }

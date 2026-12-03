@@ -31,6 +31,7 @@ pub use search::{search_server, search_server_outside};
 
 use envio_store::{Bodies, Db, Journal, Outbox};
 
+use crate::newmail::Restored;
 use crate::schedule::Schedule;
 
 /// The store as sync uses it, for one run on core's worker thread.
@@ -41,4 +42,6 @@ pub struct Local<'a> {
     pub outbox: &'a Outbox,
     /// Retry waits for journal actions and Outbox items (in memory).
     pub schedule: &'a mut Schedule,
+    /// Mail replay moved into an Inbox: not new mail (in memory).
+    pub restored: &'a mut Restored,
 }
