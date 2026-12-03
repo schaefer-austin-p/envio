@@ -92,6 +92,9 @@ On the phone the fonts ship in the click (all OFL). Ubuntu is the fallback.
 - Carbon: 8 px corners, hairline rows, flat surfaces.
 - Airmail: 26 px corners on the phone frame and sheets, a red-and-blue
   chevron border around the page.
+  On the phone the border's bottom corners follow the display's rounded
+  ones; its top corners are square under the indicator bar and rounded
+  the same in fullscreen (#81). A desktop window keeps all four square.
 - Both: bottom sheets with a grab handle; one full-width primary button at
   the bottom of a page.
 

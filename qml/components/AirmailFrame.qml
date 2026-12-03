@@ -3,7 +3,8 @@ import "../platform"
 
 // Airmail's border: a red and blue striped band (board: airmail-*) between
 // frameOuterRadius (bottom corners; the top ones are frameTopOuterRadius, square
-// against the system bar) and frameInnerRadius, frameInset wide, around its content.
+// against the system bar, rounded like the bottom ones in fullscreen) and
+// frameInnerRadius, frameInset wide, around its content.
 // In Carbon the inset is 0 and nothing is drawn, so the content fills the
 // frame. The ring sits above the content, so the content's square corners
 // are covered by the band's inner rounded edge and never show through.
@@ -21,7 +22,8 @@ Item {
     implicitHeight: inner.childrenRect.height + 2 * (theme.frameInset + padding)
 
     // The paper under the content, shaped like the ring's outer edge: rounded
-    // at the bottom, with a square-cornered top half over it.
+    // at the bottom, with a square-cornered top half over it unless the top
+    // corners are rounded too (fullscreen).
     Rectangle {
         anchors.fill: parent
         visible: root.theme.airmail

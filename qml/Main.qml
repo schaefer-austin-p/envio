@@ -32,6 +32,7 @@ ApplicationWindow {
         name: core.theme !== "" ? core.theme : "carbon"
         darkMode: core.darkMode !== "" ? core.darkMode : "system"
         roundedDisplay: displayCorners.rounded
+        windowVisibility: window.visibility
     }
     DisplayCorners {
         id: displayCorners
