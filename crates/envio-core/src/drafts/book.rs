@@ -627,7 +627,10 @@ mod tests {
         // Typed again, closed before the second is up: the close saves it.
         book.changed(A, input("b"), 1_500);
         book.close(A, false);
-        assert!(book.lock().shown.is_empty(), "closed compose kept its row key");
+        assert!(
+            book.lock().shown.is_empty(),
+            "closed compose kept its row key"
+        );
         // A compose closed with its first-ever save pending as well.
         book.opened(B, "acct");
         book.changed(B, input("c"), 2_000);
