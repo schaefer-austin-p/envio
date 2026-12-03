@@ -129,7 +129,13 @@ pub(super) async fn search_server(
     if let Some(start) = window_start(now_ms(), worker.store.settings.sync_window()) {
         let uids: Vec<u32> = ids
             .iter()
-            .filter_map(|id| worker.store.db.message(*id).ok())
+            .filter_map(|id| match worker.store.db.message(*id) {
+                Ok(message) => Some(message),
+                Err(e) => {
+                    log::warn!("keeping a search result: {e}");
+                    None
+                }
+            })
             .filter(|m| m.envelope.date < start)
             .map(|m| m.uid)
             .collect();
