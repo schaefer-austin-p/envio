@@ -47,6 +47,12 @@ Item {
             return
         }
         picker.source = ""
+        // A second click while the dialog is up asks it again (no second
+        // dialog; a no-op for a dialog that is showing).
+        if (desktop.item) {
+            desktop.item.start()
+            return
+        }
         desktop.setSource(desktopPickerSource, { selection: "multiple" })
         if (desktop.status !== Loader.Ready) {
             console.info("No Content Hub or file dialog here; nothing was imported")

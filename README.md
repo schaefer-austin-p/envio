@@ -35,8 +35,8 @@ this branch's migrations on them.
 
 Read from the code, not yet checked by hand.
 
-- File picker (attach) and receiving shares: no Content Hub, so attaching
-  does nothing but log a line.
+- Receiving shares: no Content Hub on the desktop. (Attaching opens the
+  system file picker.)
 - `mailto:` links: `cargo make run-desktop -- mailto:a@b.c` (or
   `build/desktop/envio mailto:...`) is read at startup only. A second launch
   is a second instance on the same data; Envio is not the system mail handler.
