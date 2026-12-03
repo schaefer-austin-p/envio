@@ -84,14 +84,21 @@ class Imap:
         raw.setsockopt(socket.IPPROTO_TCP, socket.TCP_KEEPINTVL, 30)
         raw.setsockopt(socket.IPPROTO_TCP, socket.TCP_KEEPCNT, 4)
         self.s = ctx.wrap_socket(raw, server_hostname=HOST)
-        self.f = self.s.makefile("rb")
+        # Own buffer over recv(), not makefile(): a socket.timeout inside
+        # makefile().readline() leaves the file object unusable ("cannot
+        # read from timed out object"), which broke every IDLE after its
+        # first 60 s heartbeat in the first night run.
+        self.buf = b""
         self.n = 0
         self.line()  # greeting
 
     def line(self):
-        b = self.f.readline()
-        if not b:
-            raise ConnectionError("server closed")
+        while b"\n" not in self.buf:
+            data = self.s.recv(4096)  # socket.timeout keeps self.buf intact
+            if not data:
+                raise ConnectionError("server closed")
+            self.buf += data
+        b, self.buf = self.buf.split(b"\n", 1)
         return b.decode("utf-8", "replace").rstrip("\r\n")
 
     def cmd(self, text):
