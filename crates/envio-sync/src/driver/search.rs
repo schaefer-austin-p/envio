@@ -42,12 +42,16 @@ pub async fn search_server(
 /// server's own window answer decides, as the next sync's does (arrival
 /// date, not the Date header). The caller keeps those UIDs through the next
 /// sync (`Kept`).
+///
+/// The matches are returned even if the window lookup fails: that one
+/// answer is then the `Err` of the second part (nothing known to be
+/// outside), which the caller logs. The search itself already succeeded.
 pub async fn search_server_outside(
     server: &mut impl MailServer,
     local: &mut Local<'_>,
     (folder, text): (FolderId, &str),
     since: Option<i64>,
-) -> Result<(Vec<MessageRowId>, Vec<u32>)> {
+) -> Result<(Vec<MessageRowId>, Result<Vec<u32>>)> {
     let row = local.db.folder(folder)?;
     let state = server.select(&row.path).await?;
     if row
@@ -79,15 +83,18 @@ pub async fn search_server_outside(
         store_summaries(local, folder, &summaries, &pending)?;
     }
     let outside = match since {
-        Some(since) => {
-            let window: BTreeSet<u32> = server.search_since(since).await?.into_iter().collect();
+        Some(since) => server.search_since(since).await.map(|window| {
+            let window: BTreeSet<u32> = window.into_iter().collect();
             found
                 .iter()
                 .copied()
                 .filter(|uid| !window.contains(uid))
                 .collect()
-        }
-        None => Vec::new(),
+        }),
+        None => Ok(Vec::new()),
     };
-    Ok((local.db.ids_of(folder, &found)?, outside))
+    Ok((
+        local.db.ids_of(folder, &found)?,
+        outside.map_err(Into::into),
+    ))
 }

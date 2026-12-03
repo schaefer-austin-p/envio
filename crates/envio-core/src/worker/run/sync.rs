@@ -128,8 +128,15 @@ pub(super) async fn search_server(
         driver::search_server_outside(server, &mut worker.store.local(), (folder, query), since)
             .await
             .map_err(|e| imap_error(worker.kind_of(account), &e))?;
-    let floor = worker.floors.remove(&folder).unwrap_or_default();
-    worker.floors.insert(folder, floor.with(&outside));
+    match outside {
+        Ok(outside) => {
+            let floor = worker.floors.remove(&folder).unwrap_or_default();
+            worker.floors.insert(folder, floor.with(&outside));
+        }
+        // The results are good; only the keeping failed (the next sync may
+        // drop old matches, as before this).
+        Err(error) => log::warn!("account {account}: keeping search results: {error}"),
+    }
     // Mail found there may be new to the cache.
     worker.emit(Event::MessagesChanged {
         folders: vec![folder],
