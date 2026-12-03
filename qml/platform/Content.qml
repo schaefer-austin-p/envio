@@ -59,7 +59,11 @@ Item {
             desktop.source = ""
             return
         }
-        desktop.item.start()
+        // false: the Qt platform theme has no file dialog, nothing will answer.
+        if (desktop.item.start() === false) {
+            console.info("The file dialog did not open; nothing was imported")
+            desktop.source = ""
+        }
     }
 
     // `mode` is "open", "save", "share" or "calendar". (Not `export`: that is a

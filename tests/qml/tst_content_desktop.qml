@@ -71,6 +71,24 @@ Item {
             compare(dialogOf(c), null)
         }
 
+        function test_a_dialog_that_does_not_open_is_unloaded() {
+            const c = make({ desktopPickerSource: Qt.resolvedUrl("FakeClosedPicker.qml") })
+            ignoreWarning(new RegExp(".*Missing.qml.*"))
+            c.importFiles()
+            compare(importedSpy.count, 0)
+            compare(dialogOf(c), null)
+        }
+
+        function test_a_second_click_asks_the_open_dialog_again() {
+            const c = make()
+            ignoreWarning(new RegExp(".*Missing.qml.*"))
+            c.importFiles()
+            const d = dialogOf(c)
+            c.importFiles()
+            verify(dialogOf(c) === d)
+            compare(d.starts, 2)
+        }
+
         function test_no_hub_and_no_dialog_does_nothing() {
             const c = make({ desktopPickerSource: Qt.resolvedUrl("Missing.qml") })
             ignoreWarning(new RegExp(".*Missing.qml.*"))

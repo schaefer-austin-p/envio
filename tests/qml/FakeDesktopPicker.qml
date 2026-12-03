@@ -7,6 +7,11 @@ Item {
     signal imported(var urls)
     signal cancelled()
     property int starts: 0
-    function start() { starts++ }
+    // false: the dialog could not show anything.
+    property bool opens: true
+    function start() {
+        starts++
+        return opens
+    }
     function finish() {}
 }
