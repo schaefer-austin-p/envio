@@ -121,6 +121,11 @@ dependencies = ["format-check", "lint", "coverage-report", "audit", "no-qml-plur
 [tasks.default]
 alias = "ci"
 
+# Once per clone or worktree: the pre-push hook runs CI's fmt and clippy.
+[tasks.install-hooks]
+command = "git"
+args = ["config", "core.hooksPath", ".githooks"]
+
 # The phone package, cross-compiled in clickable's Docker image. A
 # development build: its stamp (tools/stamp.sh, #198) is taken here, where
 # the worktree's git is, and clickable passes it into its container.

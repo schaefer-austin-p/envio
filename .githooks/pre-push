@@ -1,0 +1,26 @@
+#!/bin/sh
+# Runs CI's Format check and Lint before every push, so a warning is
+# caught here and not after a CI round trip (from agent-workflow's
+# templates/githooks/pre-push). Activate once per clone with
+# `cargo make install-hooks`; skip once with `git push --no-verify`.
+#
+# A push that only deletes branches or tags (or pushes nothing: git sends
+# no lines on stdin then) has nothing to lint.
+set -e
+
+LINT="${LINT:-cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings}"
+
+zero=0000000000000000000000000000000000000000
+push=
+while read -r _ local_sha _ _; do
+  case $local_sha in
+    "$zero" | "") ;;
+    *) push=1 ;;
+  esac
+done
+
+if [ -z "$push" ]; then
+  exit 0
+fi
+
+exec sh -c "$LINT"
