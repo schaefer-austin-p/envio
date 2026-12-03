@@ -51,6 +51,26 @@ struct BookState {
     /// Composes whose close was asked for but not done yet (the draft thread
     /// may still be saving): their drafts count as closed.
     closing: BTreeSet<ComposeId>,
+    /// What the Drafts list's row showed at each compose's last save, so a
+    /// later save tells the list only when the row would change (#495).
+    shown: BTreeMap<ComposeId, RowKey>,
+}
+
+/// The parts of a draft its Drafts row shows: recipients, subject, the first
+/// line of the body and whether there are attachments.
+#[derive(PartialEq, Eq)]
+struct RowKey(Vec<String>, String, String, bool);
+
+impl RowKey {
+    fn of(draft: &DraftInput) -> Self {
+        let line = draft.body.lines().map(str::trim).find(|l| !l.is_empty());
+        Self(
+            draft.to.clone(),
+            draft.subject.clone(),
+            line.unwrap_or_default().chars().take(100).collect(),
+            !draft.attachments.is_empty(),
+        )
+    }
 }
 
 impl BookState {
@@ -203,6 +223,7 @@ impl DraftBook {
         let pending = st.throttle.take(compose);
         let was_sent = st.sent.contains(&compose);
         st.closing.remove(&compose);
+        st.shown.remove(&compose);
         st.save_failed.remove(&compose);
         let account = st.accounts.remove(&compose);
         if let Some(account) = &account {
@@ -409,8 +430,18 @@ impl DraftBook {
         match self.store_guarded(st, compose, &draft) {
             Ok(created) => {
                 st.save_failed.remove(&compose);
+                let key = RowKey::of(&draft);
+                let row_changed = st.shown.get(&compose) != Some(&key);
+                if !skipped {
+                    st.shown.insert(compose, key);
+                }
+                let told = created.is_some();
                 if let Some(draft_id) = created {
                     events.push(Event::DraftSaved { compose, draft_id });
+                }
+                // The list shows the row's text: tell it when a save changed
+                // it, not on every keystroke's save (#495).
+                if (told || row_changed) && !skipped {
                     events.push(Event::LocalDraftsChanged {
                         account: draft.account.clone(),
                     });

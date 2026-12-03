@@ -169,20 +169,29 @@ fn closing_a_compose_tells_the_list() {
     s.h.wait(|e| matches!(e, Event::LocalDraftsChanged { .. }).then_some(()));
 }
 
-#[test]
-fn a_throttled_text_save_does_not_tell_the_list() {
-    let mut s = seeded();
-    s.start();
-    let c = ComposeId(1);
-    let typed = |body: &str| Command::DraftChanged {
+fn typed(s: &S, c: ComposeId, id: Option<String>, (subject, body): (&str, &str)) -> Command {
+    Command::DraftChanged {
         compose: c,
         draft: DraftInput {
             account: s.key.clone(),
+            draft_id: id,
             to: vec!["ada@example.org".into()],
+            subject: subject.into(),
             body: body.into(),
             ..DraftInput::default()
         },
-    };
+    }
+}
+
+fn wait_saved(s: &S, body: &str) {
+    let end = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    while !s.drafts.list().unwrap().iter().any(|(_, d)| d.body == body) {
+        assert!(std::time::Instant::now() < end, "the save never landed");
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+}
+
+fn start_new(s: &S, c: ComposeId) {
     s.h.send(Command::StartCompose {
         compose: c,
         from: StartFrom::New {
@@ -191,25 +200,50 @@ fn a_throttled_text_save_does_not_tell_the_list() {
         draft_id: None,
         mailto: None,
     });
-    s.h.send(typed("one"));
+}
+
+#[test]
+fn a_later_save_that_changes_the_row_tells_the_list_and_one_that_does_not_stays_quiet() {
+    let mut s = seeded();
+    s.start();
+    let c = ComposeId(1);
+    start_new(&s, c);
+    s.h.send(typed(&s, c, None, ("s", "one")));
     s.h.wait(|e| matches!(e, Event::LocalDraftsChanged { .. }).then_some(()));
-    s.h.send(typed("two"));
-    let end = std::time::Instant::now() + std::time::Duration::from_secs(10);
-    while !s
-        .drafts
-        .list()
-        .unwrap()
-        .iter()
-        .any(|(_, d)| d.body == "two")
-    {
-        assert!(std::time::Instant::now() < end, "the save never landed");
-        std::thread::sleep(std::time::Duration::from_millis(50));
-    }
+    // The body shows in the row's preview: the list must hear of the change.
+    s.h.send(typed(&s, c, None, ("s", "two")));
+    s.h.wait(|e| matches!(e, Event::LocalDraftsChanged { .. }).then_some(()));
+    assert_eq!(s.rows(s.drafts_folder)[0].preview, "two");
+    // Not in the preview (second line) and not in the row: nothing to tell.
+    s.h.send(typed(&s, c, None, ("s", "two\nmore")));
+    wait_saved(&s, "two\nmore");
     assert!(
         !s.h.events
             .try_iter()
             .any(|e| matches!(e, Event::LocalDraftsChanged { .. }))
     );
+}
+
+#[test]
+fn an_edited_draft_with_a_server_copy_shows_its_new_text_before_the_upload() {
+    let mut s = seeded();
+    let id = s.linked();
+    s.start();
+    let c = ComposeId(1);
+    s.h.send(Command::StartCompose {
+        compose: c,
+        from: StartFrom::New {
+            account: s.key.clone(),
+        },
+        draft_id: Some(id.clone()),
+        mailto: None,
+    });
+    s.h.send(typed(&s, c, Some(id), ("edited", "new body")));
+    wait_saved(&s, "new body");
+    // The window is still open (a wide window keeps it beside the list).
+    let rows = s.rows(s.drafts_folder);
+    assert_eq!(subjects(&rows), ["edited"]);
+    assert_eq!(rows[0].preview, "new body");
 }
 
 #[test]
