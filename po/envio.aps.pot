@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: envio.aps\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 14:08+0100\n"
+"POT-Creation-Date: 2026-12-07 15:05+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -158,7 +158,7 @@ msgstr ""
 msgid "Trying again…"
 msgstr ""
 
-#: qml/pages/ProblemPage.qml:47 qml/pages/reader/ReaderPage.qml:528
+#: qml/pages/ProblemPage.qml:47 qml/pages/reader/ReaderPage.qml:530
 msgid "Try again"
 msgstr ""
 
@@ -812,7 +812,7 @@ msgstr ""
 msgid "Open menu"
 msgstr ""
 
-#: qml/pages/inbox/InboxPage.qml:303 qml/pages/reader/ReaderPage.qml:608
+#: qml/pages/inbox/InboxPage.qml:303 qml/pages/reader/ReaderPage.qml:610
 msgid "Undo"
 msgstr ""
 
@@ -1027,7 +1027,7 @@ msgstr ""
 msgid "Add sender to Contacts"
 msgstr ""
 
-#: qml/pages/reader/ReaderPage.qml:506
+#: qml/pages/reader/ReaderPage.qml:508
 msgid "Loading…"
 msgstr ""
 

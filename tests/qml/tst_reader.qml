@@ -129,6 +129,49 @@ Item {
             compare(find("headerSubject").text, evil)
         }
 
+        // The attachments sit above the body: a long reply chain must not
+        // push them out of sight, so they are on screen without scrolling.
+        function test_attachments_above_a_long_body() {
+            const v = view(pdf(), 0)
+            v.html = "<p>Thanks.</p>" + "<p>&gt; quoted line of an earlier message</p>".repeat(200)
+            open(v)
+            const flick = find("readerFlick")
+            const row = find("attachmentRow-0")
+            const body = find("bodyCard")
+            compare(flick.contentY, 0)
+            verify(body.height > flick.height, "the body is longer than the screen")
+            const top = row.mapToItem(flick, 0, 0).y
+            verify(top >= 0 && top + row.height <= flick.height, "row on screen at " + top)
+            verify(row.mapToItem(body, 0, 0).y + row.height <= 0, "row above the body")
+        }
+        // With ENVIO_SHOTS_DIR: the reader with two attachments and a long
+        // reply chain, phone and wide, light and dark, to compare with "Attachments above
+        // the body" (carbon-reading, carbon-two-pane frame 11).
+        function test_shot_attachments_above_the_body() {
+            if (shotsDir === "") skip("no ENVIO_SHOTS_DIR")
+            const sizes = [{ name: "phone", w: 360, h: 780, wide: false },
+                           { name: "wide", w: 880, h: 800, wide: true }]
+            for (const mode of ["light", "dark"]) for (const s of sizes) {
+                thm.darkMode = mode
+                root.page.destroy()
+                root.page = readerComponent.createObject(root, { messageId: 5, wide: s.wide, width: s.w, height: s.h })
+                const v = view([{ index: 0, name: "invoice-0042.pdf", mime: "application/pdf", size: 86016 },
+                                { index: 1, name: "timesheet.ods", mime: "application/vnd.oasis.opendocument.spreadsheet", size: 22528 }], 0)
+                v.subject = "Re: Invoice 0042"
+                v.html = "<p>Thanks, both received. I will pay on Friday.</p>"
+                    + "<p>On Mon, Ana Ruiz wrote:<br>&gt; Sorry, wrong file. Here is the right one, and the timesheet.</p>".repeat(12)
+                open(v)
+                // The page has no fill of its own; the window gives it the ground.
+                const ground = Qt.createQmlObject('import QtQuick 2.15; Rectangle { z: -1; anchors.fill: parent }', root.page)
+                ground.color = thm.ground
+                waitForRendering(root.page)
+                let done = false
+                root.page.grabToImage(function(res) { res.saveToFile(shotsDir + "/reader-attachments-" + s.name + "-" + mode + ".png"); done = true })
+                tryVerify(function() { return done })
+            }
+            thm.darkMode = "system"
+        }
+
         function findText(text, from) {
             const hit = everything(from, []).filter(function(o) { return o.text === text && o.visible })
             verify(hit.length > 0, "no item with text " + text)

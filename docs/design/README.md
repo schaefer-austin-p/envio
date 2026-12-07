@@ -30,6 +30,12 @@ Added after the export: the meeting invite card (0.2.0), at the foot of
 `carbon-reading` and `airmail-reading`, in light and dark. It shows every state:
 open, with a note, answered, updated, cancelled, reply, sending and send failed.
 
+Also added: "Attachments above the body", in `carbon-reading` and
+`airmail-reading` (phone, a long reply chain) and as frame 11 of
+`carbon-two-pane` (wide). The attachment rows moved from under the body to
+between the header (and the invite card) and the body; frame 2 of both
+reading boards shows the new order.
+
 Also added (0.2.0, notifications): Settings → Notifications, at the foot of
 `carbon-prompts` and `airmail-prompts` (light) and `carbon-dark` and
 `airmail-dark` (dark). Each shows the Settings list with the new entry after

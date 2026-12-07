@@ -416,9 +416,17 @@ Item {
                 hubAvailable: root.hubAvailable
                 onCalendarRequested: root.calendarPending = true
             }
+            // Above the body, so a long reply chain never pushes them out
+            // of sight: they are on screen when the message opens.
+            AttachmentList {
+                width: parent.width
+                theme: root.theme
+                files: root.view !== null ? root.view.attachments : []
+                onFileClicked: attachmentSheet.showFor(file)
+            }
             Rectangle {
                 objectName: "bodyCard"
-                // Above the attachment chips: the end handle can reach below the card.
+                // Above the attachment rows: the start handle can reach above the card.
                 z: 1
                 width: parent.width
                 height: body.height + root.theme.gu(3)
@@ -487,12 +495,6 @@ Item {
                     onDragStarted: bodyMenu.close()
                     onDragFinished: root.showBodyMenu()
                 }
-            }
-            AttachmentList {
-                width: parent.width
-                theme: root.theme
-                files: root.view !== null ? root.view.attachments : []
-                onFileClicked: attachmentSheet.showFor(file)
             }
         }
     }
