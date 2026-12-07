@@ -145,13 +145,14 @@ Item {
             verify(row.mapToItem(body, 0, 0).y + row.height <= 0, "row above the body")
         }
         // With ENVIO_SHOTS_DIR: the reader with two attachments and a long
-        // reply chain, phone and wide, to compare with "Attachments above
+        // reply chain, phone and wide, light and dark, to compare with "Attachments above
         // the body" (carbon-reading, carbon-two-pane frame 11).
         function test_shot_attachments_above_the_body() {
             if (shotsDir === "") skip("no ENVIO_SHOTS_DIR")
             const sizes = [{ name: "phone", w: 360, h: 780, wide: false },
                            { name: "wide", w: 880, h: 800, wide: true }]
-            for (const s of sizes) {
+            for (const mode of ["light", "dark"]) for (const s of sizes) {
+                thm.darkMode = mode
                 root.page.destroy()
                 root.page = readerComponent.createObject(root, { messageId: 5, wide: s.wide, width: s.w, height: s.h })
                 const v = view([{ index: 0, name: "invoice-0042.pdf", mime: "application/pdf", size: 86016 },
@@ -165,9 +166,10 @@ Item {
                 ground.color = thm.ground
                 waitForRendering(root.page)
                 let done = false
-                root.page.grabToImage(function(res) { res.saveToFile(shotsDir + "/reader-attachments-" + s.name + ".png"); done = true })
+                root.page.grabToImage(function(res) { res.saveToFile(shotsDir + "/reader-attachments-" + s.name + "-" + mode + ".png"); done = true })
                 tryVerify(function() { return done })
             }
+            thm.darkMode = "system"
         }
 
         function findText(text, from) {
