@@ -110,7 +110,9 @@ Rectangle {
         Text {
             objectName: "toastText"
             Layout.fillWidth: true
-            Layout.preferredWidth: implicitWidth
+            // Whole pixels: the layout rounds a fractional width down,
+            // which elides a text that fits by a fraction of a pixel.
+            Layout.preferredWidth: Math.ceil(implicitWidth)
             textFormat: Text.PlainText
             text: root.text
             elide: Text.ElideRight
