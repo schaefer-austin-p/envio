@@ -5,12 +5,15 @@ import "../../components/fileSize.js" as FileSize
 
 // What to do with one attachment (board 4): Open, Save or Share, each of
 // which saves it to the app's cache first and then hands it to the Content
-// Hub. `attachment` is one entry of the message view's `attachments`
+// Hub. Without the hub (the desktop) Open uses the desktop's usual app,
+// Save asks for a folder, and Share, with nothing to share to, is not
+// offered. `attachment` is one entry of the message view's `attachments`
 // ({ index, name, mime, size }).
 Sheet {
     id: root
     objectName: "attachmentSheet"
     property var attachment: ({ index: 0, name: "", mime: "", size: 0 })
+    property bool hubAvailable: true
     // "open", "save" or "share".
     signal chosen(string mode)
 
@@ -33,10 +36,13 @@ Sheet {
         bottomPadding: root.theme.gu(1)
     }
     Repeater {
-        model: [
+        model: root.hubAvailable ? [
             { mode: "open", label: qsTr("Open"), icon: "external-link", caption: qsTr("Pick an app, like Document Viewer") },
             { mode: "save", label: qsTr("Save"), icon: "download", caption: qsTr("Into Files or another app") },
             { mode: "share", label: qsTr("Share"), icon: "share-2", caption: qsTr("Send it with another app") }
+        ] : [
+            { mode: "open", label: qsTr("Open"), icon: "external-link", caption: qsTr("In the app your computer uses for it") },
+            { mode: "save", label: qsTr("Save"), icon: "download", caption: qsTr("Into a folder you pick") }
         ]
         delegate: ListRow {
             id: row

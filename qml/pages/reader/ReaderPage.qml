@@ -39,13 +39,22 @@ Item {
     property bool started: false
     readonly property var noView: ({ from: "", to: [], cc: [], subject: "", date: 0, account: "" })
     // The platform's way to open a link and to export a file; the tests
-    // replace them (neither has a visible effect on the desktop).
+    // replace them (neither can be observed there). Without the hub (the
+    // desktop) Open goes through openUrl and Save through chooseFolder.
     property var openUrl: function(url) { outbound.open(url) }
     // Links out only: the app's incoming links are AppShell's.
     Platform.Uri { id: outbound; sourceFile: "" }
     // Whether Content Hub can take a file here; a test sets it.
     property bool hubAvailable: content.hubAvailable
     property var exportFile: function(path, mode) { content.exportFile(path, mode) }
+    // Where there is no hub (the desktop), Save asks for a folder first;
+    // `content` answers with folderChosen or folderCancelled. A test
+    // replaces it and calls desktopSaveTo() itself.
+    property var chooseFolder: function() { return content.chooseFolder(qsTr("Save attachment to")) }
+    // The attachment ({ id, index }) waiting for its folder; null if none.
+    property var desktopSave: null
+    // The folder of the last desktop save, for the toast's Show folder.
+    property string savedFolder: ""
 
     // The body is laid out once, after the push transition ends (a page
     // that is not in a StackView, as in the tests, is settled at once): a
@@ -250,8 +259,25 @@ Item {
     }
     function forward() { compose("forward") }
     function save(mode) {
+        if (mode === "save" && !hubAvailable) {
+            desktopSave = { id: messageId, index: attachmentSheet.attachment.index }
+            if (chooseFolder() === false) desktopSave = null
+            return
+        }
         pendingMode = mode
         core.saveAttachment(messageId, attachmentSheet.attachment.index, content.attachmentsDir)
+    }
+    // The desktop's folder dialog chose `dir`: the waiting attachment is
+    // written there (the save that asked, even if the page moved on).
+    function desktopSaveTo(dir) {
+        if (desktopSave === null) return
+        const want = desktopSave
+        desktopSave = null
+        pendingMode = "saved"
+        core.saveAttachment(want.id, want.index, dir)
+    }
+    function fileUrl(path) {
+        return "file://" + path.split("/").map(encodeURIComponent).join("/")
     }
 
     // The account's name for the header, from the accounts model.
@@ -556,6 +582,19 @@ Item {
                                    : footer.y - height - root.theme.toastBottomMargin
         onActionTriggered: root.core.undo(root.undoId)
     }
+    // A desktop Save is done: where the file went, and its folder a tap away.
+    Toast {
+        id: savedToast
+        objectName: "savedToast"
+        theme: root.theme
+        parent: root.toastHost !== null ? root.toastHost : root
+        stackRank: 1
+        z: 5
+        x: Math.round((parent.width - width) / 2)
+        y: root.toastHost !== null ? parent.height - height - root.theme.frameInset - root.theme.toastBottomMargin - savedToast.lift
+                                   : footer.y - height - root.theme.toastBottomMargin - savedToast.lift
+        onActionTriggered: root.openUrl(root.fileUrl(root.savedFolder))
+    }
 
     ReaderMore {
         id: more
@@ -586,12 +625,16 @@ Item {
     AttachmentsSheet {
         id: attachmentSheet
         theme: root.theme
+        hubAvailable: root.hubAvailable
         onChosen: root.save(mode)
     }
     Content {
         id: content
+        objectName: "content"
         anchors.fill: parent
         theme: root.theme
+        onFolderChosen: root.desktopSaveTo(path)
+        onFolderCancelled: root.desktopSave = null
     }
 
     Connections {
@@ -632,7 +675,18 @@ Item {
             if (root.pendingMode === "") return
             const mode = root.pendingMode
             root.pendingMode = ""
-            root.exportFile(path, mode)
+            if (mode === "saved") {
+                // The name only: a whole path elides in the pill, and the
+                // name may have gained a number. Show folder gives the rest.
+                const cut = path.lastIndexOf("/")
+                root.savedFolder = path.substring(0, cut)
+                savedToast.show(qsTr("Saved as %1").arg(path.substring(cut + 1)), qsTr("Show folder"))
+            } else if (mode === "open" && !root.hubAvailable) {
+                // The desktop opens the file in its usual app.
+                root.openUrl(root.fileUrl(path))
+            } else {
+                root.exportFile(path, mode)
+            }
         }
     }
 }

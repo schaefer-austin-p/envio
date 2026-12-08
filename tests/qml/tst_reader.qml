@@ -1,6 +1,7 @@
 import QtQuick 2.15
 import QtTest 1.2
 import QtQuick.Controls 2.15
+import QtQuick.Window 2.15
 import "../../qml/platform"
 import "../../qml/platform/stampTint.js" as StampTint
 import "../../qml/pages"
@@ -16,6 +17,8 @@ Item {
     MockCore { id: mock }
     property var openedUrls: []
     property var exported: []
+    property int folderAsks: 0
+    property bool folderShown: true
     property var page: null
     // A 1x1 PNG: the preload test needs an image that loads offline.
     readonly property string pixel: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
@@ -33,6 +36,9 @@ Item {
             openUrl: function(url) { root.openedUrls.push(url) }
             // So is the Content Hub, which only exists on the phone.
             exportFile: function(path, mode) { root.exported.push({ path: path, mode: mode }) }
+            // The phone's sheet by default; the desktop tests turn it off.
+            hubAvailable: true
+            chooseFolder: function() { root.folderAsks++; return root.folderShown }
         }
     }
     Component { id: coverComponent; Item {} }
@@ -100,6 +106,8 @@ Item {
             mock.reset()
             root.openedUrls = []
             root.exported = []
+            root.folderAsks = 0
+            root.folderShown = true
             root.page = readerComponent.createObject(root, { messageId: 5, width: 400, height: 700 })
             composing.target = root.page
             backed.target = root.page
@@ -759,6 +767,130 @@ Item {
             mock.notice("Sync finished")
             mock.attachmentSaved("/tmp/invoice.pdf")
             compare(root.exported, [{ path: "/tmp/invoice.pdf", mode: "share" }])
+        }
+
+        // The desktop (no Content Hub): Open writes the file to the cache and
+        // opens it in the desktop's app; nothing goes to the hub.
+        function openDesktopSheet() {
+            root.page.hubAvailable = false
+            open(view(pdf(), 0))
+            mouseClick(find("attachmentRow-0"))
+            tryVerify(function() { return find("attachmentSheet").opened })
+            wait(100)
+        }
+        function test_desktop_open_uses_the_desktops_app() {
+            openDesktopSheet()
+            mouseClick(find("attachment-open"))
+            const saves = mock.called("saveAttachment")
+            compare(saves.length, 1)
+            verify(/\/attachments$/.test(saves[0].args[2]), saves[0].args[2])
+            mock.attachmentSaved("/tmp/envio-test/attachments/a b#1.pdf")
+            compare(root.openedUrls, ["file:///tmp/envio-test/attachments/a%20b%231.pdf"])
+            compare(root.exported.length, 0)
+        }
+
+        // Share has nowhere to go on the desktop: the sheet offers Open and Save.
+        // With ENVIO_SHOTS_DIR: the desktop's attachment sheet, then the
+        // toast after a save, phone and wide, light and dark.
+        function test_shot_desktop_attachment_sheet() {
+            if (shotsDir === "") skip("no ENVIO_SHOTS_DIR")
+            const sizes = [{ name: "phone", w: 360, h: 780, wide: false },
+                           { name: "wide", w: 1280, h: 800, wide: true }]
+            for (const mode of ["light", "dark"]) for (const s of sizes) {
+                thm.darkMode = mode
+                root.Window.window.width = s.w
+                root.Window.window.height = s.h
+                root.page.destroy()
+                root.page = readerComponent.createObject(root, { messageId: 5, wide: s.wide, width: s.w, height: s.h })
+                const ground = Qt.createQmlObject('import QtQuick 2.15; Rectangle { z: -1; anchors.fill: parent }', root.page)
+                ground.color = thm.ground
+                openDesktopSheet()
+                wait(300)
+                for (const step of ["sheet", "saved"]) {
+                    if (step === "saved") {
+                        mouseClick(find("attachment-save"))
+                        find("content").folderChosen("/home/me/dl")
+                        mock.attachmentSaved("/home/me/dl/invoice.pdf")
+                        tryVerify(function() { return find("savedToast").visible }, 1000, "toast " + s.name + " " + mode)
+                        wait(300)
+                        // The window grab leaves page toasts out (the undo
+                        // toast too), so the toast is saved alone, with
+                        // where it sits, to lay over the shot.
+                        const t = find("savedToast")
+                        const at = t.mapToItem(null, 0, 0)
+                        let tdone = false
+                        t.grabToImage(function(res) { res.saveToFile(shotsDir + "/desktop-attachment-toast-" + s.name + "-" + mode + "-at-" + Math.round(at.x) + "x" + Math.round(at.y) + ".png"); tdone = true })
+                        tryVerify(function() { return tdone })
+                    }
+                    // The window, so the sheet (an overlay) is in it.
+                    const win = root.Window.window.contentItem
+                    waitForRendering(win)
+                    let done = false
+                    win.grabToImage(function(res) { res.saveToFile(shotsDir + "/desktop-attachment-" + step + "-" + s.name + "-" + mode + ".png"); done = true })
+                    tryVerify(function() { return done })
+                }
+            }
+            root.Window.window.width = 400
+            root.Window.window.height = 700
+            thm.darkMode = "system"
+        }
+
+        function test_desktop_sheet_has_no_share() {
+            openDesktopSheet()
+            verify(shown("attachment-open"))
+            verify(shown("attachment-save"))
+            verify(!shown("attachment-share"))
+        }
+
+        // Save asks for a folder first and writes the attachment straight
+        // there; the toast says where and opens the folder.
+        function test_desktop_save_asks_for_a_folder() {
+            openDesktopSheet()
+            mouseClick(find("attachment-save"))
+            compare(root.folderAsks, 1)
+            compare(mock.called("saveAttachment").length, 0)
+            // The dialog's answer comes through the page's Content.
+            find("content").folderChosen("/home/me/dl")
+            const saves = mock.called("saveAttachment")
+            compare(saves.length, 1)
+            compare(saves[0].args, [5, 0, "/home/me/dl"])
+            mock.attachmentSaved("/home/me/dl/invoice (1).pdf")
+            compare(root.exported.length, 0)
+            verify(find("savedToast").visible)
+            compare(find("savedToast").text, "Saved as invoice (1).pdf")
+            find("savedToast").actionTriggered()
+            compare(root.openedUrls, ["file:///home/me/dl"])
+        }
+
+        // No dialog (or a closed one): nothing is saved, and a later folder
+        // answer has nothing waiting.
+        function test_desktop_save_without_a_dialog_saves_nothing() {
+            root.folderShown = false
+            openDesktopSheet()
+            mouseClick(find("attachment-save"))
+            compare(root.folderAsks, 1)
+            root.page.desktopSaveTo("/home/me/dl")
+            compare(mock.called("saveAttachment").length, 0)
+        }
+
+        // The folder answer saves the attachment that asked, even when the
+        // page has moved on to another message meanwhile.
+        function test_desktop_save_keeps_the_message_that_asked() {
+            openDesktopSheet()
+            mouseClick(find("attachment-save"))
+            root.page.messageId = 9
+            find("content").folderChosen("/home/me/dl")
+            compare(mock.called("saveAttachment")[0].args, [5, 0, "/home/me/dl"])
+        }
+
+        // A closed dialog drops the waiting save: a stray answer later
+        // writes nothing.
+        function test_desktop_save_cancelled_saves_nothing() {
+            openDesktopSheet()
+            mouseClick(find("attachment-save"))
+            find("content").folderCancelled()
+            find("content").folderChosen("/home/me/dl")
+            compare(mock.called("saveAttachment").length, 0)
         }
 
         function test_link_sheet_cancel_opens_nothing() {

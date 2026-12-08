@@ -130,6 +130,16 @@ Item {
             verify(toast.mapToItem(stage, 0, 0).x >= 0)
         }
 
+        // A text that fits is never elided: a fractional text width used to
+        // be laid out a fraction narrower, cutting the last letters.
+        function test_short_text_is_whole() {
+            for (const msg of ["Saved as invoice.pdf", "Archived", "Saved as invoice (1).pdf", "Moved to Archive"]) {
+                toast.show(msg, "Show folder")
+                wait(50)
+                verify(!find(toast, "toastText").truncated, msg)
+            }
+        }
+
         function test_long_text_is_capped_on_a_wide_parent() {
             stage.width = 1200
             toast.show("A rather long message that cannot possibly fit a phone window in one line, and then it goes on and on and on, well past any sensible pill width", "Undo")
