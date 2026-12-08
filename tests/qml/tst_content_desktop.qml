@@ -19,9 +19,12 @@ Item {
             theme: thm
             hubPickerSource: Qt.resolvedUrl("Missing.qml")
             desktopPickerSource: Qt.resolvedUrl("FakeDesktopPicker.qml")
+            desktopFolderSource: Qt.resolvedUrl("FakeFolderDialog.qml")
         }
     }
     SignalSpy { id: importedSpy; signalName: "filesImported" }
+    SignalSpy { id: chosenSpy; signalName: "folderChosen" }
+    SignalSpy { id: cancelledSpy; signalName: "folderCancelled" }
 
     TestCase {
         name: "ContentDesktop"
@@ -31,14 +34,85 @@ Item {
             const c = createTemporaryObject(contentComponent, page, props || {})
             importedSpy.clear()
             importedSpy.target = c
+            chosenSpy.clear()
+            chosenSpy.target = c
+            cancelledSpy.clear()
+            cancelledSpy.target = c
             return c
         }
         function dialogOf(c) {
             for (let i = 0; i < c.data.length; ++i) {
                 const item = c.data[i].item
-                if (item && item.starts !== undefined) return item
+                if (item && item.starts !== undefined && item.selection !== undefined) return item
             }
             return null
+        }
+        function folderDialogOf(c) {
+            const loader = folderLoader(c)
+            return loader ? loader.item : null
+        }
+        function folderLoader(c) {
+            for (let i = 0; i < c.data.length; ++i)
+                if (c.data[i].objectName === "folderDialogLoader") return c.data[i]
+            return null
+        }
+
+        // Saving on the desktop: chooseFolder() asks for a folder, and the
+        // answer comes back as folderChosen(path) or folderCancelled().
+        function test_choose_folder_opens_the_dialog_with_its_title() {
+            const c = make()
+            verify(c.chooseFolder("Save attachment to"))
+            const d = folderDialogOf(c)
+            verify(d !== null)
+            compare(d.starts, 1)
+            compare(d.title, "Save attachment to")
+            compare(String(d.folder), "")
+        }
+
+        function test_the_chosen_folder_arrives_and_is_where_the_next_starts() {
+            const c = make()
+            c.chooseFolder("Save")
+            folderDialogOf(c).chosen("/home/me/my dl")
+            compare(chosenSpy.count, 1)
+            compare(chosenSpy.signalArguments[0][0], "/home/me/my dl")
+            compare(folderDialogOf(c), null)
+            c.chooseFolder("Save")
+            // String() of a url shows it decoded.
+            compare(String(folderDialogOf(c).folder), "file:///home/me/my dl")
+        }
+
+        function test_a_cancelled_folder_dialog_says_so_and_unloads() {
+            const c = make()
+            c.chooseFolder("Save")
+            folderDialogOf(c).cancelled()
+            compare(cancelledSpy.count, 1)
+            compare(chosenSpy.count, 0)
+            compare(folderDialogOf(c), null)
+        }
+
+        function test_no_folder_dialog_is_false() {
+            const c = make({ desktopFolderSource: Qt.resolvedUrl("Missing.qml") })
+            ignoreWarning(new RegExp(".*Missing.qml.*"))
+            compare(c.chooseFolder("Save"), false)
+            compare(folderDialogOf(c), null)
+        }
+
+        // bindle's real dialog loads here (Qt.labs.platform is in the CI
+        // image) and its answer reaches folderChosen; it is never opened.
+        function test_the_real_folder_dialog_reaches_folder_chosen() {
+            const c = make({ desktopFolderSource: Qt.resolvedUrl("../../qml/bindle/Platform/FolderDialogExport.qml") })
+            const loader = folderLoader(c)
+            loader.setSource(c.desktopFolderSource, { title: "Save" })
+            compare(loader.status, Loader.Ready)
+            let inner = null
+            for (let i = 0; i < loader.item.data.length; i++)
+                if (loader.item.data[i].objectName === "folderDialog") inner = loader.item.data[i]
+            verify(inner !== null)
+            inner.folder = "file:///home/me/a%20b"
+            inner.accepted()
+            compare(chosenSpy.count, 1)
+            compare(chosenSpy.signalArguments[0][0], "/home/me/a b")
+            compare(folderDialogOf(c), null)
         }
 
         function test_import_opens_the_desktop_dialog_for_several_files() {

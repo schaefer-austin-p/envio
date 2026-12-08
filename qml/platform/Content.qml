@@ -8,6 +8,9 @@ import "fileUrl.js" as FileUrl
 // imported. Where they do not exist (desktop, tests) an export logs a line
 // and does nothing, and an import opens the desktop's file dialog (bindle's
 // Platform/FileDialogImport.qml; the portal's on Wayland, see main.cpp).
+// Saving on the desktop has no hub to hand the file to: chooseFolder() asks
+// for a folder with the desktop's dialog (bindle's
+// Platform/FolderDialogExport.qml) and the page writes the file there.
 // Fill the page, so the picker can cover it.
 Item {
     id: root
@@ -31,11 +34,17 @@ Item {
 
     // The paths of the files the user picked to attach.
     signal filesImported(var paths, var transfer)
+    // The folder chooseFolder() asked for, as a path; or none.
+    signal folderChosen(string path)
+    signal folderCancelled()
 
     // The desktop's file dialog, for where there is no Content Hub (tests
     // point it at a fake).
     property url hubPickerSource: Qt.resolvedUrl("ut/ContentImport.qml")
     property url desktopPickerSource: Qt.resolvedUrl("../bindle/Platform/FileDialogImport.qml")
+    property url desktopFolderSource: Qt.resolvedUrl("../bindle/Platform/FolderDialogExport.qml")
+    // The folder the last save went to, where the next dialog starts.
+    property string lastFolder: ""
 
     // Asks the user for files; `filesImported` follows (with a null
     // transfer from the desktop dialog: the files stay where they are and
@@ -72,6 +81,30 @@ Item {
         desktop.source = ""
     }
 
+    // Asks for a folder with the desktop's dialog; `folderChosen` or
+    // `folderCancelled` follows. False (and no signal) where there is no
+    // dialog.
+    function chooseFolder(title) {
+        if (folderDialog.item) {
+            folderDialog.item.start()
+            return true
+        }
+        const options = { title: title }
+        if (root.lastFolder !== "") options.folder = "file://" + root.lastFolder.split("/").map(encodeURIComponent).join("/")
+        folderDialog.setSource(desktopFolderSource, options)
+        if (folderDialog.status !== Loader.Ready) {
+            console.info("No folder dialog here; nothing was saved")
+            folderDialog.source = ""
+            return false
+        }
+        if (folderDialog.item.start() === false) {
+            console.info("The folder dialog did not open; nothing was saved")
+            folderDialog.source = ""
+            return false
+        }
+        return true
+    }
+
     // `mode` is "open", "save", "share" or "calendar". (Not `export`: that is a
     // reserved word in JavaScript.)
     function exportFile(path, mode) {
@@ -96,6 +129,23 @@ Item {
     }
     Loader {
         id: desktop
+    }
+    Loader {
+        id: folderDialog
+        objectName: "folderDialogLoader"
+    }
+    Connections {
+        target: folderDialog.item
+        ignoreUnknownSignals: true
+        function onChosen(path) {
+            folderDialog.source = ""
+            root.lastFolder = path
+            root.folderChosen(path)
+        }
+        function onCancelled() {
+            folderDialog.source = ""
+            root.folderCancelled()
+        }
     }
     Connections {
         target: desktop.item
