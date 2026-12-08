@@ -676,8 +676,11 @@ Item {
             const mode = root.pendingMode
             root.pendingMode = ""
             if (mode === "saved") {
-                root.savedFolder = path.substring(0, path.lastIndexOf("/"))
-                savedToast.show(qsTr("Saved as %1").arg(path), qsTr("Show folder"))
+                // The name only: a whole path elides in the pill, and the
+                // name may have gained a number. Show folder gives the rest.
+                const cut = path.lastIndexOf("/")
+                root.savedFolder = path.substring(0, cut)
+                savedToast.show(qsTr("Saved as %1").arg(path.substring(cut + 1)), qsTr("Show folder"))
             } else if (mode === "open" && !root.hubAvailable) {
                 // The desktop opens the file in its usual app.
                 root.openUrl(root.fileUrl(path))

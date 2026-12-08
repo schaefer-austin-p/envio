@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: envio.aps\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-08 12:37+0100\n"
+"POT-Creation-Date: 2026-12-08 12:57+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -813,7 +813,7 @@ msgstr ""
 msgid "Open menu"
 msgstr ""
 
-#: qml/pages/inbox/InboxPage.qml:303 qml/pages/reader/ReaderPage.qml:652
+#: qml/pages/inbox/InboxPage.qml:303 qml/pages/reader/ReaderPage.qml:653
 msgid "Undo"
 msgstr ""
 
@@ -1045,11 +1045,11 @@ msgstr ""
 msgid "Loading…"
 msgstr ""
 
-#: qml/pages/reader/ReaderPage.qml:679
+#: qml/pages/reader/ReaderPage.qml:683
 msgid "Saved as %1"
 msgstr ""
 
-#: qml/pages/reader/ReaderPage.qml:679
+#: qml/pages/reader/ReaderPage.qml:683
 msgid "Show folder"
 msgstr ""
 

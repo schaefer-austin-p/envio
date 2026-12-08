@@ -1,6 +1,7 @@
 import QtQuick 2.15
 import QtTest 1.2
 import QtQuick.Controls 2.15
+import QtQuick.Window 2.15
 import "../../qml/platform"
 import "../../qml/platform/stampTint.js" as StampTint
 import "../../qml/pages"
@@ -789,6 +790,51 @@ Item {
         }
 
         // Share has nowhere to go on the desktop: the sheet offers Open and Save.
+        // With ENVIO_SHOTS_DIR: the desktop's attachment sheet, then the
+        // toast after a save, phone and wide, light and dark.
+        function test_shot_desktop_attachment_sheet() {
+            if (shotsDir === "") skip("no ENVIO_SHOTS_DIR")
+            const sizes = [{ name: "phone", w: 360, h: 780, wide: false },
+                           { name: "wide", w: 1280, h: 800, wide: true }]
+            for (const mode of ["light", "dark"]) for (const s of sizes) {
+                thm.darkMode = mode
+                root.Window.window.width = s.w
+                root.Window.window.height = s.h
+                root.page.destroy()
+                root.page = readerComponent.createObject(root, { messageId: 5, wide: s.wide, width: s.w, height: s.h })
+                const ground = Qt.createQmlObject('import QtQuick 2.15; Rectangle { z: -1; anchors.fill: parent }', root.page)
+                ground.color = thm.ground
+                openDesktopSheet()
+                wait(300)
+                for (const step of ["sheet", "saved"]) {
+                    if (step === "saved") {
+                        mouseClick(find("attachment-save"))
+                        find("content").folderChosen("/home/me/dl")
+                        mock.attachmentSaved("/home/me/dl/invoice.pdf")
+                        tryVerify(function() { return find("savedToast").visible }, 1000, "toast " + s.name + " " + mode)
+                        wait(300)
+                        // The window grab leaves page toasts out (the undo
+                        // toast too), so the toast is saved alone, with
+                        // where it sits, to lay over the shot.
+                        const t = find("savedToast")
+                        const at = t.mapToItem(null, 0, 0)
+                        let tdone = false
+                        t.grabToImage(function(res) { res.saveToFile(shotsDir + "/desktop-attachment-toast-" + s.name + "-" + mode + "-at-" + Math.round(at.x) + "x" + Math.round(at.y) + ".png"); tdone = true })
+                        tryVerify(function() { return tdone })
+                    }
+                    // The window, so the sheet (an overlay) is in it.
+                    const win = root.Window.window.contentItem
+                    waitForRendering(win)
+                    let done = false
+                    win.grabToImage(function(res) { res.saveToFile(shotsDir + "/desktop-attachment-" + step + "-" + s.name + "-" + mode + ".png"); done = true })
+                    tryVerify(function() { return done })
+                }
+            }
+            root.Window.window.width = 400
+            root.Window.window.height = 700
+            thm.darkMode = "system"
+        }
+
         function test_desktop_sheet_has_no_share() {
             openDesktopSheet()
             verify(shown("attachment-open"))
@@ -808,10 +854,10 @@ Item {
             const saves = mock.called("saveAttachment")
             compare(saves.length, 1)
             compare(saves[0].args, [5, 0, "/home/me/dl"])
-            mock.attachmentSaved("/home/me/dl/invoice.pdf")
+            mock.attachmentSaved("/home/me/dl/invoice (1).pdf")
             compare(root.exported.length, 0)
             verify(find("savedToast").visible)
-            compare(find("savedToast").text, "Saved as /home/me/dl/invoice.pdf")
+            compare(find("savedToast").text, "Saved as invoice (1).pdf")
             find("savedToast").actionTriggered()
             compare(root.openedUrls, ["file:///home/me/dl"])
         }
