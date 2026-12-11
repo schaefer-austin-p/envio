@@ -44,7 +44,7 @@ Column {
         height: root.theme.touch
         radius: root.theme.fieldRadius
         color: root.framed ? root.theme.surface : "transparent"
-        border.width: !root.framed ? 0 : input.activeFocus ? 2 : 1
+        border.width: !root.framed ? 0 : input.activeFocus ? root.theme.px(2) : 1
         border.color: input.activeFocus ? root.theme.primary : root.theme.field
 
         TextField {

@@ -69,9 +69,9 @@ Item {
                     const ctx = getContext("2d")
                     ctx.reset()
                     if (filled) return
-                    ctx.lineWidth = 2
+                    ctx.lineWidth = root.theme.px(2)
                     ctx.lineCap = "round"
-                    const r = width / 2 - 1.5
+                    const r = width / 2 - root.theme.px(1.5)
                     ctx.strokeStyle = trackColor
                     ctx.beginPath()
                     ctx.arc(width / 2, height / 2, r, 0, Math.PI * 2)

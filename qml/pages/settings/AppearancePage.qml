@@ -56,7 +56,7 @@ Item {
                     background: Rectangle {
                         radius: root.theme.optionRadius
                         color: card.preview.ground
-                        border.width: card.selected ? 3 : 1
+                        border.width: card.selected ? root.theme.px(3) : 1
                         border.color: card.selected ? root.theme.primary : root.theme.hairline
                     }
                     contentItem: Item {

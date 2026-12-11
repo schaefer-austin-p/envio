@@ -206,7 +206,7 @@ Item {
                 wrapMode: Text.WordWrap
                 color: root.theme.text
                 font.family: root.theme.fontUi
-                font.pixelSize: root.noticeKind === "" ? 15 : 14
+                font.pixelSize: root.noticeKind === "" ? root.theme.fpx(15) : root.theme.fpx(14)
                 lineHeight: 1.3
             }
             Rectangle {

@@ -62,8 +62,10 @@ Control {
     // spacing of the boards, drawn at scale 1), fpx(n) a font pixel size.
     // Plain numbers stay only for 0, 1 px hairlines and borders (they must
     // stay crisp), and what is no length: opacity, durations, counts,
-    // ratios, angles. Pixels handed to Rust (the reader's body width) stay
-    // logical px: Qt scales the drawing.
+    // ratios, angles. interfaceScale is not a Qt scale factor: lengths handed
+    // to Rust (the reader's body width) already carry it, but the mail's own
+    // inline px font sizes and envio-mime's fontsize constants do not; part 2
+    // of #523 decides how they follow it.
     function gu(n) { return Math.round(n * gridUnit * interfaceScale) }
     function px(n) { return n * interfaceScale }
     function fpx(n) { return Math.round(n * interfaceScale) }
