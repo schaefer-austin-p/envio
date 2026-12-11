@@ -60,6 +60,7 @@ Sheet {
                     root.core.act("move", row.model.id)
             }
             FolderLabel {
+                objectName: "folderLabel"
                 x: root.theme.gu(2.5) + row.model.depth * root.theme.gu(2)
                 y: root.theme.gu(1.75)
                 width: parent.width - x - root.theme.gu(2.5)

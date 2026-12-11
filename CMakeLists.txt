@@ -9,7 +9,8 @@ set(CMAKE_AUTORCC ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(ENVIO_WERROR "Treat compiler warnings as errors (on in CI)" OFF)
-option(ENVIO_QMLTEST "Build envio-qmltest, the QML test runner that links the Envio module" OFF)
+option(ENVIO_E2E_HOOK "Compile in the end-to-end test hook (qt/e2e_hook.cpp, tools/e2e); never in a package" OFF)
+option(ENVIO_QMLTEST"Build envio-qmltest, the QML test runner that links the Envio module" OFF)
 
 find_package(Qt5 5.15 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 DBus)
 
@@ -114,6 +115,12 @@ target_compile_definitions(envio PRIVATE QT_NO_CAST_FROM_ASCII QT_NO_CAST_TO_ASC
   QT_NO_KEYWORDS ENVIO_APP_ID="envio.aps")
 if(ENVIO_WERROR)
   target_compile_options(envio PRIVATE -Werror)
+endif()
+
+# tools/e2e's socket hook: finds items by objectName and acts on them (#527).
+if(ENVIO_E2E_HOOK)
+  target_sources(envio PRIVATE qt/e2e_hook.cpp)
+  target_compile_definitions(envio PRIVATE ENVIO_E2E_HOOK)
 endif()
 
 # tests/qml/run.sh runs the QML tests with this: qmltestrunner cannot load

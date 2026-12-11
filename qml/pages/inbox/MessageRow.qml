@@ -161,6 +161,7 @@ ListRow {
         }
         Text {
             textFormat: Text.PlainText
+            objectName: "rowSubject"
             width: parent.width
             text: root.model.subject
             elide: Text.ElideRight
@@ -171,6 +172,7 @@ ListRow {
         }
         Text {
             textFormat: Text.PlainText
+            objectName: "rowPreview"
             width: parent.width
             text: root.model.preview
             elide: Text.ElideRight

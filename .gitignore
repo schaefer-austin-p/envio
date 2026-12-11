@@ -7,4 +7,5 @@ build-ci/
 build-click/
 build-cache/
 build-docker/
+build-e2e/
 .qmlls.ini
