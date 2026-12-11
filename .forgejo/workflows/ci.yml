@@ -206,6 +206,83 @@ jobs:
             build-ci
           key: ${{ steps.c_build.outputs.cache-primary-key }}
 
+  # The end-to-end cases (tools/e2e): the built app under a headless Wayland
+  # compositor against a throwaway Stalwart. On a PR only when something the
+  # cases run on changed: a crate cargo xtask affected picks, or qt/, the
+  # QML, the harness, the build files. Master and tags always run it.
+  e2e:
+    needs: app
+    runs-on: docker
+    timeout-minutes: 40
+    container:
+      image: code.austinschaefer.com/schaefera/ut-app-ci:24.04-2.x-1
+    env:
+      FETCHCONTENT_BASE_DIR: /root/.cache/envio-fetchcontent
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: true
+          persist-credentials: false
+
+      - name: Pick
+        id: pick
+        env:
+          BASE: ${{ github.base_ref }}
+        run: |
+          if [ "${{ github.event_name }}" != pull_request ]; then
+            echo "run=true" >>"$GITHUB_OUTPUT"
+            exit 0
+          fi
+          args=$(cargo xtask affected --base "origin/$BASE")
+          files=$(git diff --name-only "origin/$BASE...HEAD" | grep -E '^(qt/|qml/|tools/e2e/|tools/ci/e2e.sh|crates/envio-net/tests/stalwart/|CMakeLists.txt)' || true)
+          if [ -n "$args" ] || [ -n "$files" ]; then
+            echo "run=true" >>"$GITHUB_OUTPUT"
+          else
+            echo "run=false" >>"$GITHUB_OUTPUT"
+            echo "Nothing the end-to-end cases run on changed"
+          fi
+
+      - name: Cache cargo registry and CMake FetchContent
+        if: steps.pick.outputs.run == 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            /opt/rust/cargo/registry/index
+            /opt/rust/cargo/registry/cache
+            /root/.cache/envio-fetchcontent
+          key: app-deps-${{ hashFiles('qt/Cargo.lock', 'CMakeLists.txt') }}
+          restore-keys: |
+            app-deps-
+
+      - name: Cache app build output
+        if: steps.pick.outputs.run == 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            target/ci-qt
+            build-e2e
+          key: e2e-build-v1-24.04-2.x-1-${{ hashFiles('qt/Cargo.lock', 'qt/Cargo.toml', 'crates/*/Cargo.toml', 'qt/build.rs', 'CMakeLists.txt') }}
+          restore-keys: |
+            e2e-build-v1-24.04-2.x-1-
+
+      - name: Build the app with the test hook
+        if: steps.pick.outputs.run == 'true'
+        run: tools/ci/e2e.sh build
+
+      - name: Start Stalwart
+        id: stalwart
+        if: steps.pick.outputs.run == 'true'
+        run: tools/ci/stalwart.sh
+
+      - name: End-to-end cases
+        if: steps.pick.outputs.run == 'true'
+        run: tools/ci/e2e.sh run
+
+      - name: Stop Stalwart
+        if: always() && steps.stalwart.outcome != 'skipped'
+        run: docker rm -f "$STALWART_NAME" || true
+
   # Also when the plan skipped the tests: advisories change with time, not
   # with the tree, and this job takes 30 s.
   audit:
