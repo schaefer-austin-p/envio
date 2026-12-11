@@ -38,8 +38,17 @@ AppDialog {
         border.color: root.theme.field
     }
 
+    // The desktop's Interface size keys (#523) are listed only where they work.
+    property bool zoomKeys: false
+
     // Each row: what it does and the chips of its keys.
-    readonly property var rows: [
+    readonly property var rows: baseRows.concat(zoomKeys ? zoomRows : [])
+    readonly property var zoomRows: [
+        { text: qsTr("Larger interface"), keys: [qsTr("Ctrl"), "+"] },
+        { text: qsTr("Smaller interface"), keys: [qsTr("Ctrl"), "−"] },
+        { text: qsTr("Interface size 100 %"), keys: [qsTr("Ctrl"), "0"] }
+    ]
+    readonly property var baseRows: [
         { text: qsTr("Move the selection"), keys: ["↑", "↓"] },
         { text: qsTr("Open the message"), keys: [qsTr("Enter")] },
         { text: qsTr("Delete"), keys: [qsTr("Del")] },

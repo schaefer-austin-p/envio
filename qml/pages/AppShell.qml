@@ -751,6 +751,7 @@ Item {
         id: settingsPage
         SettingsPage {
             theme: root.theme
+            interfaceSizeAvailable: root.interfaceSizeAvailable
             core: root.core
             onBackRequested: stack.pop()
             onAppearanceRequested: stack.push(appearancePage)
@@ -946,7 +947,7 @@ Item {
         }
         onHelpRequested: help.open()
     }
-    ShortcutsDialog { id: help; theme: root.theme }
+    ShortcutsDialog { id: help; theme: root.theme; zoomKeys: root.interfaceSizeAvailable }
 
     // Ctrl + (and Ctrl =), Ctrl - and Ctrl 0 change the interface size from
     // anywhere in the window, and say so in a toast. A press before the

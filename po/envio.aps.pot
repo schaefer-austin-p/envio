@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: envio.aps\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 12:26+0100\n"
+"POT-Creation-Date: 2026-12-11 12:34+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -60,7 +60,7 @@ msgstr ""
 msgid "Junk"
 msgstr ""
 
-#: qml/components/ShortcutsDialog.qml:9 qml/pages/settings/SettingsPage.qml:39
+#: qml/components/ShortcutsDialog.qml:9 qml/pages/settings/SettingsPage.qml:41
 msgid "Keyboard shortcuts"
 msgstr ""
 
@@ -70,47 +70,60 @@ msgstr ""
 msgid "Close"
 msgstr ""
 
-#: qml/components/ShortcutsDialog.qml:43
+#: qml/components/ShortcutsDialog.qml:47
+msgid "Larger interface"
+msgstr ""
+
+#: qml/components/ShortcutsDialog.qml:47 qml/components/ShortcutsDialog.qml:48
+#: qml/components/ShortcutsDialog.qml:49 qml/components/ShortcutsDialog.qml:55
+#: qml/components/ShortcutsDialog.qml:56 qml/pages/ReaderPane.qml:58
+msgid "Ctrl"
+msgstr ""
+
+#: qml/components/ShortcutsDialog.qml:48
+msgid "Smaller interface"
+msgstr ""
+
+#: qml/components/ShortcutsDialog.qml:49
+msgid "Interface size 100 %"
+msgstr ""
+
+#: qml/components/ShortcutsDialog.qml:52
 msgid "Move the selection"
 msgstr ""
 
-#: qml/components/ShortcutsDialog.qml:44
+#: qml/components/ShortcutsDialog.qml:53
 msgid "Open the message"
 msgstr ""
 
-#: qml/components/ShortcutsDialog.qml:44
+#: qml/components/ShortcutsDialog.qml:53
 msgid "Enter"
 msgstr ""
 
-#: qml/components/ShortcutsDialog.qml:45 qml/pages/inbox/OutboxPage.qml:89
+#: qml/components/ShortcutsDialog.qml:54 qml/pages/inbox/OutboxPage.qml:89
 #: qml/pages/inbox/OutboxRow.qml:129 qml/pages/inbox/RowMenu.qml:155
 #: qml/pages/inbox/SelectionBar.qml:38 qml/pages/reader/ReaderPage.qml:373
 msgid "Delete"
 msgstr ""
 
-#: qml/components/ShortcutsDialog.qml:45 qml/pages/inbox/RowMenu.qml:155
+#: qml/components/ShortcutsDialog.qml:54 qml/pages/inbox/RowMenu.qml:155
 msgid "Del"
 msgstr ""
 
-#: qml/components/ShortcutsDialog.qml:46 qml/pages/inbox/InboxPage.qml:245
+#: qml/components/ShortcutsDialog.qml:55 qml/pages/inbox/InboxPage.qml:245
 msgid "New message"
 msgstr ""
 
-#: qml/components/ShortcutsDialog.qml:46 qml/components/ShortcutsDialog.qml:47
-#: qml/pages/ReaderPane.qml:58
-msgid "Ctrl"
-msgstr ""
-
-#: qml/components/ShortcutsDialog.qml:47 qml/pages/reader/InviteCard.qml:35
+#: qml/components/ShortcutsDialog.qml:56 qml/pages/reader/InviteCard.qml:35
 #: qml/pages/reader/ReplyBar.qml:29
 msgid "Reply"
 msgstr ""
 
-#: qml/components/ShortcutsDialog.qml:48
+#: qml/components/ShortcutsDialog.qml:57
 msgid "Close the reader or compose"
 msgstr ""
 
-#: qml/components/ShortcutsDialog.qml:48
+#: qml/components/ShortcutsDialog.qml:57
 msgid "Esc"
 msgstr ""
 
@@ -154,7 +167,7 @@ msgstr ""
 msgid "Draft saved"
 msgstr ""
 
-#: qml/pages/AppShell.qml:969
+#: qml/pages/AppShell.qml:970
 msgid "Interface size %1 %"
 msgstr ""
 
@@ -175,7 +188,7 @@ msgid "Select a message to read it"
 msgstr ""
 
 #: qml/pages/accounts/AccountsPage.qml:32 qml/pages/inbox/FoldersDrawer.qml:292
-#: qml/pages/settings/SettingsPage.qml:37
+#: qml/pages/settings/SettingsPage.qml:39
 msgid "Accounts"
 msgstr ""
 
@@ -396,7 +409,7 @@ msgstr ""
 msgid "New messages start from this account"
 msgstr ""
 
-#: qml/pages/accounts/OptionsStep.qml:73 qml/pages/settings/SettingsPage.qml:34
+#: qml/pages/accounts/OptionsStep.qml:73 qml/pages/settings/SettingsPage.qml:36
 #: qml/pages/settings/SyncPage.qml:21
 msgid "Sync"
 msgstr ""
@@ -797,7 +810,7 @@ msgstr ""
 msgid "Open accounts"
 msgstr ""
 
-#: qml/pages/inbox/FoldersDrawer.qml:299 qml/pages/settings/SettingsPage.qml:25
+#: qml/pages/inbox/FoldersDrawer.qml:299 qml/pages/settings/SettingsPage.qml:27
 msgid "Settings"
 msgstr ""
 
@@ -1085,7 +1098,7 @@ msgstr ""
 msgid "unknown"
 msgstr ""
 
-#: qml/pages/settings/AboutPage.qml:23 qml/pages/settings/SettingsPage.qml:38
+#: qml/pages/settings/AboutPage.qml:23 qml/pages/settings/SettingsPage.qml:40
 msgid "About"
 msgstr ""
 
@@ -1106,60 +1119,60 @@ msgid "not as a click"
 msgstr ""
 
 #: qml/pages/settings/AppearancePage.qml:31
-#: qml/pages/settings/SettingsPage.qml:33
+#: qml/pages/settings/SettingsPage.qml:35
 msgid "Appearance"
 msgstr ""
 
-#: qml/pages/settings/AppearancePage.qml:57
+#: qml/pages/settings/AppearancePage.qml:55
 msgid "Carbon"
 msgstr ""
 
-#: qml/pages/settings/AppearancePage.qml:58
+#: qml/pages/settings/AppearancePage.qml:56
 msgid "Airmail"
 msgstr ""
 
-#: qml/pages/settings/AppearancePage.qml:118
+#: qml/pages/settings/AppearancePage.qml:116
 msgid "Colour scheme"
 msgstr ""
 
-#: qml/pages/settings/AppearancePage.qml:128
+#: qml/pages/settings/AppearancePage.qml:126
 msgid "Light"
 msgstr ""
 
-#: qml/pages/settings/AppearancePage.qml:129
+#: qml/pages/settings/AppearancePage.qml:127
 msgid "Dark"
 msgstr ""
 
-#: qml/pages/settings/AppearancePage.qml:130
+#: qml/pages/settings/AppearancePage.qml:128
 msgid "System"
 msgstr ""
 
-#: qml/pages/settings/AppearancePage.qml:160
-#: qml/pages/settings/AppearancePage.qml:181
+#: qml/pages/settings/AppearancePage.qml:158
+#: qml/pages/settings/AppearancePage.qml:179
 msgid "Fullscreen"
 msgstr ""
 
-#: qml/pages/settings/AppearancePage.qml:169
+#: qml/pages/settings/AppearancePage.qml:167
 msgid ""
 "Hides the indicator bar at the top of the screen. Swipe down from the top "
 "edge to bring it back."
 msgstr ""
 
-#: qml/pages/settings/AppearancePage.qml:197
+#: qml/pages/settings/AppearancePage.qml:195
 msgid "Interface size"
 msgstr ""
 
-#: qml/pages/settings/AppearancePage.qml:212
+#: qml/pages/settings/AppearancePage.qml:210
 msgid "%1 %"
 msgstr ""
 
-#: qml/pages/settings/AppearancePage.qml:222
+#: qml/pages/settings/AppearancePage.qml:220
 msgid ""
 "Text and controls together, the whole window at once. Ctrl + and Ctrl − "
 "change it too, Ctrl 0 goes back to 100 %."
 msgstr ""
 
-#: qml/pages/settings/ImagesPage.qml:23 qml/pages/settings/SettingsPage.qml:36
+#: qml/pages/settings/ImagesPage.qml:23 qml/pages/settings/SettingsPage.qml:38
 msgid "Load remote images"
 msgstr ""
 
@@ -1189,7 +1202,7 @@ msgid "No senders yet. Choose \"Always load from this sender\" in a message."
 msgstr ""
 
 #: qml/pages/settings/NotificationsPage.qml:42
-#: qml/pages/settings/SettingsPage.qml:35
+#: qml/pages/settings/SettingsPage.qml:37
 msgid "Notifications"
 msgstr ""
 

@@ -26,8 +26,10 @@ Item {
         width: 400
         height: 420
         visible: false
-        AppearancePage { id: appearanceShort; theme: thm; core: core; interfaceSizeAvailable: true; anchors.fill: parent }
+        AppearancePage { id: appearanceShort; theme: thm; core: core; interfaceSizeAvailable: true; fullscreenAvailable: true; anchors.fill: parent }
     }
+    ShortcutsDialog { id: help; theme: thm }
+    ShortcutsDialog { id: helpZoom; theme: thm; zoomKeys: true }
     Component { id: coreComponent; MockCore {} }
     Component {
         id: shellComponent
@@ -131,6 +133,56 @@ Item {
             tryVerify(function() { return flick.contentHeight > flick.height }, 2000, "content " + flick.contentHeight + " in " + flick.height)
             thm.interfaceScale = 1
             shortWindow.visible = false
+        }
+
+        // The page scrolls (short window at 150 %) and a row still takes its tap.
+        function test_a_toggle_works_while_the_page_scrolls() {
+            shortWindow.visible = true
+            thm.interfaceScale = 1.5
+            const flick = find(appearanceShort, "appearanceFlick")
+            tryVerify(function() { return flick.contentHeight > flick.height })
+            verify(flick.interactive)
+            const sw = find(appearanceShort, "fullscreenSwitch")
+            flick.contentY = flick.contentHeight - flick.height
+            const p = sw.mapToItem(shortWindow, sw.width / 2, sw.height / 2)
+            mouseClick(shortWindow, p.x, p.y)
+            compare(core.called("chooseFullscreen").length, 1)
+            thm.interfaceScale = 1
+            shortWindow.visible = false
+        }
+
+        // And where everything fits (the Flickable has nothing to scroll).
+        function test_a_toggle_works_while_the_page_fits() {
+            shortWindow.height = 700
+            shortWindow.visible = true
+            const flick = find(appearanceShort, "appearanceFlick")
+            tryVerify(function() { return flick.contentHeight < flick.height })
+            const sw = find(appearanceShort, "fullscreenSwitch")
+            const p = sw.mapToItem(shortWindow, sw.width / 2, sw.height / 2)
+            mouseClick(shortWindow, p.x, p.y)
+            compare(core.called("chooseFullscreen").length, 1)
+            shortWindow.visible = false
+            shortWindow.height = 420
+        }
+
+        // The keyboard legend lists the zoom keys only where they work.
+        function test_the_shortcut_dialog_lists_the_zoom_keys_on_the_desktop() {
+            compare(help.rows.length, 6)
+            compare(helpZoom.rows.length, 9)
+            const keys = helpZoom.rows.slice(6).map(function(r) { return r.keys.join(" ") })
+            compare(keys, ["Ctrl +", "Ctrl −", "Ctrl 0"])
+        }
+
+        function test_the_shell_gives_the_dialog_the_zoom_keys_only_on_the_desktop() {
+            const d = boot(true, 100)
+            const p = boot(false, 100)
+            function dialogOf(s) {
+                for (let i = 0; i < s.data.length; i++) if (s.data[i].objectName === "shortcutsDialog") return s.data[i]
+                return null
+            }
+            verify(dialogOf(d.shell) !== null, "no dialog in the shell")
+            compare(dialogOf(d.shell).rows.length, 9)
+            compare(dialogOf(p.shell).rows.length, 6)
         }
 
         function test_ctrl_plus_steps_up_with_a_toast_and_stops_at_150() {

@@ -39,8 +39,6 @@ Item {
         clip: true
         contentHeight: col.height + root.theme.gu(4)
         boundsBehavior: Flickable.StopAtBounds
-        // Still when everything fits: nothing to drag, and the rows take the touches.
-        interactive: contentHeight > height
 
         Column {
             id: col
