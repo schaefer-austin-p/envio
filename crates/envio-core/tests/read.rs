@@ -67,10 +67,14 @@ impl Seeded {
     }
 
     fn open(&self, id: MessageRowId, images: ImagesChoice) -> MessageView {
+        self.open_at(id, images, 300)
+    }
+
+    fn open_at(&self, id: MessageRowId, images: ImagesChoice, width_px: u32) -> MessageView {
         self.h.send(Command::OpenMessage {
             id,
             images,
-            width_px: 300,
+            width_px,
         });
         self.h.wait(|e| match e {
             Event::MessageOpened { id: i, view } if *i == id => Some(view.clone()),
@@ -804,4 +808,26 @@ fn the_mails_own_font_sizes_follow_the_interface_size() {
     });
     let view = s.open(id, ImagesChoice::Default);
     assert!(view.html.contains("font-size:18px"), "{}", view.html);
+}
+
+const LARGE: &[u8] = b"From: Ada <ada@example.org>\r\nSubject: hi\r\nMIME-Version: 1.0\r\n\
+Content-Type: text/html; charset=utf-8\r\n\r\n\
+<p style=\"font-size:60px\">Large</p>";
+
+// #523: the font cap is in layout px. A 600px body at 150 % is 400 layout px,
+// whose cap is 28px, shown at 42px; capping on the 600 screen px would give
+// 40px, shown at 60px.
+#[test]
+fn the_font_cap_follows_the_layout_width_at_an_interface_size() {
+    let s = seeded(&[(1, LARGE)]);
+    let id = s.id_of("message 1");
+    let plain = s.open_at(id, ImagesChoice::Default, 600).html;
+    assert!(plain.contains("font-size:40px"), "{plain}");
+    s.h.send(Command::SetInterfaceSize { percent: 150 });
+    s.h.wait(|e| match e {
+        Event::Settings(s) if s.interface_size == 150 => Some(()),
+        _ => None,
+    });
+    let scaled = s.open_at(id, ImagesChoice::Default, 600).html;
+    assert!(scaled.contains("font-size:42px"), "{scaled}");
 }
