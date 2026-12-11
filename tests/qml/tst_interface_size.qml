@@ -343,6 +343,9 @@ Item {
                 core.interfaceSize = pct
                 for (const p of [100, 115, 125, 150]) {
                     const seg = find(appearance, "segment-" + p)
+                    // Layout first: a stale state must not pass.
+                    tryVerify(function() { return seg.width > 0 && seg.contentItem.width > 0 && seg.contentItem.contentWidth > 0 })
+                    waitForRendering(appearance)
                     verify(!seg.contentItem.truncated, look + " " + pct + " %: label " + p + " elided")
                 }
             }
