@@ -8,7 +8,7 @@ mod support;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use envio_net::imap::{Flag, ImapSession, Role, Woke};
-use support::stalwart::{Stalwart, alice, message, message_id};
+use support::stalwart::{Stalwart, alice, gina, message, message_id};
 
 async fn folder(session: &mut ImapSession, role: Role) -> String {
     let folders = session.list_folders().await.unwrap();
@@ -144,15 +144,17 @@ async fn search_uids_below_returns_lower_uids() {
     session.logout().await.unwrap();
 }
 
+/// Gina's inbox is this test's alone: alice's is expunged from by
+/// `a_deleted_message_is_gone_for_good` in parallel, which could drop the
+/// count between SELECT and SEARCH (#531).
 #[tokio::test]
 async fn search_all_returns_every_uid() {
     let Some(server) = Stalwart::find().await else {
         return;
     };
-    let mut session = server.imap(&alice()).await;
+    let mut session = server.imap(&gina()).await;
     let id = message_id();
-    // Seen, so a search for unseen mail would miss it. The other tests
-    // append to the same inbox in parallel, so the count only grows.
+    // Seen, so a search for unseen mail would miss it.
     session
         .append("INBOX", &[Flag::Seen], &message(&id, "All", 200))
         .await

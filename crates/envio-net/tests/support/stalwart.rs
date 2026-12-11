@@ -29,6 +29,12 @@ pub fn bob() -> Credentials {
     Credentials::new("bob", "bob-secret-1")
 }
 
+/// Only `search_all_returns_every_uid` signs in as gina, so no parallel
+/// test can expunge from the inbox it counts.
+pub fn gina() -> Credentials {
+    Credentials::new("gina", "gina-secret-1")
+}
+
 fn port(name: &str) -> u16 {
     std::env::var(name)
         .unwrap_or_else(|_| panic!("{name} is not set; run tests/stalwart/up.sh"))
