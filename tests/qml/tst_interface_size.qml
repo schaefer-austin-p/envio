@@ -28,6 +28,7 @@ Item {
         visible: false
         AppearancePage { id: appearanceShort; theme: thm; core: core; interfaceSizeAvailable: true; fullscreenAvailable: true; anchors.fill: parent }
     }
+    Component { id: radioComponent; RadioRow { text: "Light"; selected: true; width: 300 } }
     ShortcutsDialog { id: help; theme: thm }
     ShortcutsDialog { id: helpZoom; theme: thm; zoomKeys: true }
     Component { id: coreComponent; MockCore {} }
@@ -241,6 +242,114 @@ Item {
             verify(!find(b.shell, "sizeToast").visible)
         }
 
+        // A real key press through the window, not `activated()`: Ctrl + =
+        // and Ctrl + 0 (the sequences the shell registers).
+        function test_real_key_presses_reach_the_shortcuts() {
+            const b = boot(true, 115)
+            keyClick(Qt.Key_Equal, Qt.ControlModifier)
+            compare(b.core.called("chooseInterfaceSize").length, 1)
+            compare(b.core.called("chooseInterfaceSize")[0].args[0], 125)
+            keyClick(Qt.Key_Minus, Qt.ControlModifier)
+            compare(b.core.called("chooseInterfaceSize")[1].args[0], 115)
+            keyClick(Qt.Key_0, Qt.ControlModifier)
+            compare(b.core.called("chooseInterfaceSize")[2].args[0], 100)
+            compare(find(b.shell, "sizeToast").text, "Interface size 100 %")
+        }
+
+        function test_real_key_presses_do_nothing_on_the_phone() {
+            const b = boot(false, 115)
+            keyClick(Qt.Key_Equal, Qt.ControlModifier)
+            keyClick(Qt.Key_0, Qt.ControlModifier)
+            compare(b.core.called("chooseInterfaceSize").length, 0)
+        }
+
+        // A save that does not take: the core says so (a notice and a Settings
+        // echo with the old size). The toast named 125 %, but the next key
+        // steps from what is applied, 115 %.
+        function test_a_failed_save_does_not_leave_the_next_step_stale() {
+            const b = boot(true, 115)
+            b.core.autoEcho = false
+            b.shell.zoomInShortcut.activated()
+            compare(b.core.called("chooseInterfaceSize")[0].args[0], 125)
+            b.core.notice("Could not save the settings")
+            b.core.settingsEchoed()
+            compare(b.core.interfaceSize, 115)
+            b.shell.zoomInShortcut.activated()
+            compare(b.core.called("chooseInterfaceSize").length, 2)
+            compare(b.core.called("chooseInterfaceSize")[1].args[0], 125)
+        }
+
+        // 360 px wide at 150 % is 240 layout px: the title ("Inbox") must
+        // not be squeezed to "I..." by the three icons.
+        function test_the_inbox_title_keeps_its_room_in_a_narrow_window() {
+            for (const look of ["carbon", "airmail"]) for (const pct of [100, 115, 125, 150]) {
+                thm.name = look
+                const b = boot(true, pct)
+                thm.interfaceScale = pct / 100
+                b.shell.width = 360
+                b.shell.height = 640
+                const title = find(b.shell.currentPage, "title")
+                verify(title !== null)
+                tryVerify(function() { return title.width > 0 })
+                verify(!title.truncated, look + " " + pct + " %: title elided, width " + title.width)
+                verify(find(b.shell.currentPage, "searchButton").visible)
+                const refresh = find(b.shell.currentPage, "refreshButton")
+                compare(refresh.visible, pct < 150, look + " " + pct)
+                b.shell.destroy()
+                b.core.destroy()
+            }
+        }
+
+        // 22 * 1.15 and 10 * 1.25 are not whole pixels: the ring of the
+        // radio rows must be, or it is drawn notched.
+        function test_the_radio_ring_is_whole_pixels_at_every_size() {
+            const row = createTemporaryObject(radioComponent, root, { theme: thm })
+            for (const pct of [100, 115, 125, 150]) {
+                thm.interfaceScale = pct / 100
+                compare(row.ringSize, Math.round(row.ringSize), pct + " %")
+                compare(row.ringBorder, Math.round(row.ringBorder))
+                compare(row.dotSize, Math.round(row.dotSize))
+                compare((row.ringSize - row.dotSize) % 2, 0, "the dot centres on whole pixels at " + pct + " %")
+            }
+            thm.interfaceScale = 1.15
+            compare(row.ringSize, 25)
+            compare(row.ringBorder, 2)
+            compare(find(row, "radioRing").border.width, 2)
+            compare(find(row, "radioRing").width, 25)
+        }
+
+        // Frame 8: in a phone (Lomiri) session the group is absent and the
+        // page ends with the colour scheme.
+        function test_shot_of_the_appearance_page_in_a_phone_session() {
+            thm.darkMode = "light"
+            appearancePhone.visible = true
+            appearancePhone.parent.width = 360
+            appearancePhone.parent.height = 640
+            verify(!find(appearancePhone, "interfaceSizeControl").visible)
+            verify(!find(appearancePhone, "interfaceSizeHint").visible)
+            save(appearancePhone, "appearance-carbon-light-100-lomiri-phone")
+            appearancePhone.parent.width = 400
+            appearancePhone.parent.height = 700
+        }
+
+        // 360 px at 150 % leaves 312 px for four labels: none may elide.
+        function test_no_size_label_is_elided_in_a_phone_width_window() {
+            appearance.visible = true
+            appearance.parent.width = 360
+            appearance.parent.height = 640
+            for (const look of ["carbon", "airmail"]) for (const pct of [100, 115, 125, 150]) {
+                thm.name = look
+                thm.interfaceScale = pct / 100
+                core.interfaceSize = pct
+                for (const p of [100, 115, 125, 150]) {
+                    const seg = find(appearance, "segment-" + p)
+                    verify(!seg.contentItem.truncated, look + " " + pct + " %: label " + p + " elided")
+                }
+            }
+            appearance.parent.width = 400
+            appearance.parent.height = 700
+        }
+
         function test_the_keys_are_the_zoom_keys() {
             const b = boot(true, 100)
             compare(b.shell.zoomInShortcut.sequences.length, 2)
@@ -281,7 +390,18 @@ Item {
                     appearance.visible = true
                     appearance.parent.width = w
                     appearance.parent.height = h
+                    // The stored size is the selected one in every shot.
+                    tryVerify(function() { return find(appearance, "segment-" + pct).selected })
+                    const flick = find(appearance, "appearanceFlick")
+                    flick.contentY = 0
                     save(appearance, "appearance-" + look + "-" + dark + "-" + pct + "-" + tag)
+                    if (pct === 150) {
+                        // The control sits below the fold: shoot the bottom too.
+                        flick.contentY = Math.max(0, flick.contentHeight - flick.height)
+                        verify(flick.contentY > 0, "scrolls at " + tag)
+                        save(appearance, "appearance-" + look + "-" + dark + "-" + pct + "-" + tag + "-end")
+                        flick.contentY = 0
+                    }
                 }
             }
             appearance.parent.width = 400

@@ -15,8 +15,9 @@ Item {
     property bool fullscreenAvailable: false
     // Desktop only (#523): the Interface size group is absent on the phone.
     property bool interfaceSizeAvailable: false
-    // The sizes the control offers, in percent (the store's INTERFACE_SIZES).
-    readonly property var sizes: [100, 115, 125, 150]
+    // The sizes the control offers, in percent: InterfaceSize's one list.
+    readonly property var sizes: sizeList.sizes
+    InterfaceSize { id: sizeList }
     signal backRequested()
 
     function save(look, dark) {

@@ -22,5 +22,7 @@ Controls.SegmentedControl {
     textColor: theme.text
     selectedTextColor: theme.primaryText
     fontFamily: theme.fontLabel
-    fontPixelSize: theme.fpx(14)
+    fontPixelSize: theme.fpx(13)
+    // Tight padding: four labels share a 360 px window at 150 %.
+    segmentPadding: theme.px(2)
 }

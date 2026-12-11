@@ -6,6 +6,10 @@
 #    one of their strings. Comments are ignored.
 #  - fontMono is read only by qml/platform/Theme.qml (#67).
 #  - A radius outside qml/platform/Theme.qml is a Theme role or a circle (#68).
+#  - Lengths go through Theme.gu, px or fpx (#523): a bare number in a size,
+#    spacing, margin, padding, offset or Layout.* size binding (also as a
+#    ternary arm or in a JS object) is refused; 0, 1 and -1 stay, the window's
+#    starting size in qml/Main.qml is the one allow-list.
 #  - No swipe actions on list rows: fails on SwipeDelegate, leadingActions
 #    and trailingActions.
 #

@@ -163,7 +163,7 @@ Item {
     property bool autoEcho: true
     function chooseInterfaceSize(percent) {
         record("chooseInterfaceSize", [percent])
-        if (autoEcho) interfaceSize = percent
+        if (autoEcho) { interfaceSize = percent; settingsEchoed() }
     }
     function setListPane(gu) {
         record("setListPane", [gu])

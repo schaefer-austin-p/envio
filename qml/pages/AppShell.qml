@@ -952,7 +952,8 @@ Item {
     // Ctrl + (and Ctrl =), Ctrl - and Ctrl 0 change the interface size from
     // anywhere in the window, and say so in a toast. A press before the
     // core's answer arrives steps from the size it asked for.
-    readonly property var interfaceSizes: [100, 115, 125, 150]
+    InterfaceSize { id: sizeList }
+    readonly property var interfaceSizes: sizeList.sizes
     property int interfaceSizeAsked: 0
     function interfaceSizeNow() {
         return interfaceSizeAsked > 0 ? interfaceSizeAsked : (root.core.interfaceSize > 0 ? root.core.interfaceSize : 100)
@@ -971,6 +972,10 @@ Item {
     }
     Connections {
         target: root.core
+        // Every Settings event answers the ask, applied or not: a save that
+        // did not take leaves interfaceSize as it was (with a notice), and
+        // the next key steps from that, not from the size that was asked for.
+        function onSettingsEchoed() { root.interfaceSizeAsked = 0 }
         function onInterfaceSizeChanged() { root.interfaceSizeAsked = 0 }
     }
     readonly property alias zoomInShortcut: zoomIn

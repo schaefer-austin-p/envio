@@ -77,6 +77,23 @@ Item {
             }
         }
 
+        // Frame 6: a 1000x700 window at 150 % is 666 layout px, under the
+        // 720 where the second pane appears: one pane.
+        function test_a_1000_window_at_150_is_one_pane() {
+            thm.name = "carbon"
+            thm.darkMode = "light"
+            const b = boot(1000, 700, 150)
+            verify(!b.shell.wide, "one pane at 666 layout px")
+            const b100 = boot(1000, 700, 100)
+            verify(b100.shell.wide, "two panes at 100 %")
+            done(b100)
+            if (shotsDir !== "") {
+                wait(150)
+                save(b.shell, "inbox-carbon-light-150-1000x700")
+            }
+            done(b)
+        }
+
         function test_shots_of_the_toast() {
             if (shotsDir === "") skip("ENVIO_SHOTS_DIR is not set")
             for (const look of ["carbon", "airmail"]) {

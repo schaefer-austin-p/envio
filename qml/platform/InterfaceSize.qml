@@ -12,6 +12,11 @@ Item {
 
     property bool phoneSession: typeof lomiriSession !== "undefined" && lomiriSession === true
     property int percent: 0
+    // The sizes on offer, in percent: the one list the Appearance control
+    // and the keys step along. It repeats the store's INTERFACE_SIZES
+    // (crates/envio-store/src/userdata.rs), which snaps what it reads;
+    // crates/envio-store/tests/userdata.rs fails when the two differ.
+    readonly property var sizes: [100, 115, 125, 150]
 
     readonly property bool available: !phoneSession
     readonly property real scale: available && percent > 0 ? percent / 100 : 1

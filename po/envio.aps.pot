@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: envio.aps\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 12:34+0100\n"
+"POT-Creation-Date: 2026-12-11 13:13+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -110,7 +110,7 @@ msgstr ""
 msgid "Del"
 msgstr ""
 
-#: qml/components/ShortcutsDialog.qml:55 qml/pages/inbox/InboxPage.qml:245
+#: qml/components/ShortcutsDialog.qml:55 qml/pages/inbox/InboxPage.qml:249
 msgid "New message"
 msgstr ""
 
@@ -167,7 +167,7 @@ msgstr ""
 msgid "Draft saved"
 msgstr ""
 
-#: qml/pages/AppShell.qml:970
+#: qml/pages/AppShell.qml:971
 msgid "Interface size %1 %"
 msgstr ""
 
@@ -818,19 +818,19 @@ msgstr ""
 msgid "Search"
 msgstr ""
 
-#: qml/pages/inbox/InboxPage.qml:170 qml/pages/inbox/PullIndicator.qml:24
+#: qml/pages/inbox/InboxPage.qml:174 qml/pages/inbox/PullIndicator.qml:24
 msgid "Refreshing"
 msgstr ""
 
-#: qml/pages/inbox/InboxPage.qml:170
+#: qml/pages/inbox/InboxPage.qml:174
 msgid "Refresh"
 msgstr ""
 
-#: qml/pages/inbox/InboxPage.qml:178
+#: qml/pages/inbox/InboxPage.qml:182
 msgid "Open menu"
 msgstr ""
 
-#: qml/pages/inbox/InboxPage.qml:303 qml/pages/reader/ReaderPage.qml:653
+#: qml/pages/inbox/InboxPage.qml:307 qml/pages/reader/ReaderPage.qml:653
 msgid "Undo"
 msgstr ""
 
@@ -1118,55 +1118,55 @@ msgstr ""
 msgid "not as a click"
 msgstr ""
 
-#: qml/pages/settings/AppearancePage.qml:31
+#: qml/pages/settings/AppearancePage.qml:32
 #: qml/pages/settings/SettingsPage.qml:35
 msgid "Appearance"
 msgstr ""
 
-#: qml/pages/settings/AppearancePage.qml:55
+#: qml/pages/settings/AppearancePage.qml:56
 msgid "Carbon"
 msgstr ""
 
-#: qml/pages/settings/AppearancePage.qml:56
+#: qml/pages/settings/AppearancePage.qml:57
 msgid "Airmail"
 msgstr ""
 
-#: qml/pages/settings/AppearancePage.qml:116
+#: qml/pages/settings/AppearancePage.qml:117
 msgid "Colour scheme"
 msgstr ""
 
-#: qml/pages/settings/AppearancePage.qml:126
+#: qml/pages/settings/AppearancePage.qml:127
 msgid "Light"
 msgstr ""
 
-#: qml/pages/settings/AppearancePage.qml:127
+#: qml/pages/settings/AppearancePage.qml:128
 msgid "Dark"
 msgstr ""
 
-#: qml/pages/settings/AppearancePage.qml:128
+#: qml/pages/settings/AppearancePage.qml:129
 msgid "System"
 msgstr ""
 
-#: qml/pages/settings/AppearancePage.qml:158
-#: qml/pages/settings/AppearancePage.qml:179
+#: qml/pages/settings/AppearancePage.qml:159
+#: qml/pages/settings/AppearancePage.qml:180
 msgid "Fullscreen"
 msgstr ""
 
-#: qml/pages/settings/AppearancePage.qml:167
+#: qml/pages/settings/AppearancePage.qml:168
 msgid ""
 "Hides the indicator bar at the top of the screen. Swipe down from the top "
 "edge to bring it back."
 msgstr ""
 
-#: qml/pages/settings/AppearancePage.qml:195
+#: qml/pages/settings/AppearancePage.qml:196
 msgid "Interface size"
 msgstr ""
 
-#: qml/pages/settings/AppearancePage.qml:210
+#: qml/pages/settings/AppearancePage.qml:211
 msgid "%1 %"
 msgstr ""
 
-#: qml/pages/settings/AppearancePage.qml:220
+#: qml/pages/settings/AppearancePage.qml:221
 msgid ""
 "Text and controls together, the whole window at once. Ctrl + and Ctrl − "
 "change it too, Ctrl 0 goes back to 100 %."
