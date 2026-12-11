@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: envio.aps\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 13:13+0100\n"
+"POT-Creation-Date: 2026-12-11 15:18+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -187,7 +187,7 @@ msgstr ""
 msgid "Select a message to read it"
 msgstr ""
 
-#: qml/pages/accounts/AccountsPage.qml:32 qml/pages/inbox/FoldersDrawer.qml:292
+#: qml/pages/accounts/AccountsPage.qml:32 qml/pages/inbox/FoldersDrawer.qml:293
 #: qml/pages/settings/SettingsPage.qml:39
 msgid "Accounts"
 msgstr ""
@@ -810,7 +810,7 @@ msgstr ""
 msgid "Open accounts"
 msgstr ""
 
-#: qml/pages/inbox/FoldersDrawer.qml:299 qml/pages/settings/SettingsPage.qml:27
+#: qml/pages/inbox/FoldersDrawer.qml:300 qml/pages/settings/SettingsPage.qml:27
 msgid "Settings"
 msgstr ""
 

@@ -64,7 +64,10 @@ fn bracketed_ids_are_not_bracketed_twice() {
     o.in_reply_to = Some("<p@e.com>".to_owned());
     o.references = vec!["<r@e.com>".to_owned(), "q@e.com".to_owned()];
     let built = build(&o, 0, "x@example.org");
-    assert_eq!(header_text(&built.bytes, "in-reply-to"), "In-Reply-To: <p@e.com>");
+    assert_eq!(
+        header_text(&built.bytes, "in-reply-to"),
+        "In-Reply-To: <p@e.com>"
+    );
     assert_eq!(
         header_text(&built.bytes, "references"),
         "References: <r@e.com> <q@e.com>"
