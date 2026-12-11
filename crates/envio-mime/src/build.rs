@@ -89,14 +89,16 @@ pub fn build(outgoing: &Outgoing, date_unix: i64, message_id: &str) -> Built {
     if !cc.is_empty() {
         builder = builder.cc(address_list(&cc));
     }
+    // The builder writes the brackets itself; callers hand ids either way.
     if let Some(id) = outgoing.in_reply_to.as_deref().filter(|id| !unsafe_id(id)) {
-        builder = builder.in_reply_to(id);
+        builder = builder.in_reply_to(bare_id(id));
     }
     let refs: Vec<&str> = outgoing
         .references
         .iter()
         .map(String::as_str)
         .filter(|id| !unsafe_id(id))
+        .map(bare_id)
         .collect();
     if !refs.is_empty() {
         builder = builder.references(refs);
@@ -208,6 +210,14 @@ fn unsafe_token(text: &str) -> bool {
 /// add a recipient.
 fn unsafe_email(text: &str) -> bool {
     unsafe_token(text) || has_specials(text)
+}
+
+/// A Message-ID without its own `<` and `>`.
+fn bare_id(id: &str) -> &str {
+    let id = id.trim();
+    id.strip_prefix('<')
+        .and_then(|rest| rest.strip_suffix('>'))
+        .unwrap_or(id)
 }
 
 /// Like [`unsafe_email`], but a Message-ID may carry its own `<` and `>`.
