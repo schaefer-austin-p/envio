@@ -138,6 +138,8 @@ pub(crate) fn render_view(
         (Mime::Raw(_), Some(dir)) => super::inline::write(dir, raw, &[]),
         _ => super::inline::Inlined::default(),
     };
+    // The desktop interface size (#523); the phone never sets it.
+    let scale = ctx.settings.interface_size.max(1);
     let options = RenderOptions {
         allow_remote_images: load,
         cid_urls: inlined.urls,
@@ -145,7 +147,11 @@ pub(crate) fn render_view(
         image_sizes: ctx.image_sizes.clone(),
         blocked_label: text::read::blocked_images(),
         max_image_width: width_px,
-        max_font_px: envio_mime::font_cap_px(width_px),
+        // The cap is in layout px: the body width, undone of the scale.
+        max_font_px: envio_mime::font_cap_px(
+            (u64::from(width_px) * 100 / u64::from(scale)).min(u32::MAX.into()) as u32,
+        ),
+        font_scale_percent: scale,
     };
     let rendered = envio_mime::render(&message, &options);
     let mut html = rendered.html;

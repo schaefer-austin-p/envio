@@ -162,6 +162,12 @@ pub struct RenderOptions {
     pub max_image_width: u32,
     /// Largest font size in px (see [`crate::font_cap_px`]); 0 means 26.
     pub max_font_px: u32,
+    /// The desktop interface size in percent (#523): the sizes the mail
+    /// sets in px or pt are multiplied by it, as Qt's own (heading, `big`,
+    /// keyword) sizes follow the reader's default font. 0 and 100 change
+    /// nothing. `max_font_px` stays in unscaled px (the caller divides the
+    /// body width by the scale).
+    pub font_scale_percent: u32,
 }
 
 impl RenderOptions {
@@ -254,6 +260,7 @@ pub fn sanitize_html(html: &str, options: &RenderOptions) -> Rendered {
     rendered.html = crate::emptydiv::drop_empty(&rendered.html);
     rendered.html = crate::backgrounds::fill(&rendered.html);
     rendered.html = crate::fontsize::fit(&rendered.html, options.font_cap());
+    rendered.html = crate::fontsize::scale(&rendered.html, options.font_scale_percent);
     rendered.own_colours = crate::colours::sets_colours(&rendered.html);
     rendered
 }

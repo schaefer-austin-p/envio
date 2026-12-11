@@ -781,3 +781,27 @@ fn a_message_at_the_cap_opens_normally() {
     let view = s.open(id, ImagesChoice::Default);
     assert!(view.html.contains("Hello"));
 }
+
+const SIZED: &[u8] = b"From: Ada <ada@example.org>\r\nSubject: hi\r\nMIME-Version: 1.0\r\n\
+Content-Type: text/html; charset=utf-8\r\n\r\n\
+<p style=\"font-size:12px\">Small</p>";
+
+// #523: the sizes a mail sets follow the desktop interface size, also when
+// the reader renders it again (a refit after the scale moved the width).
+#[test]
+fn the_mails_own_font_sizes_follow_the_interface_size() {
+    let s = seeded(&[(1, SIZED)]);
+    let id = s.id_of("message 1");
+    assert!(
+        s.open(id, ImagesChoice::Default)
+            .html
+            .contains("font-size:12px")
+    );
+    s.h.send(Command::SetInterfaceSize { percent: 150 });
+    s.h.wait(|e| match e {
+        Event::Settings(s) if s.interface_size == 150 => Some(()),
+        _ => None,
+    });
+    let view = s.open(id, ImagesChoice::Default);
+    assert!(view.html.contains("font-size:18px"), "{}", view.html);
+}

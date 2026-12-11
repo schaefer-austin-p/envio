@@ -115,6 +115,74 @@ pub(crate) fn fit(html: &str, max_px: f64) -> String {
     out
 }
 
+/// `html` with every px or pt `font-size` multiplied by `percent` (the
+/// desktop interface size, #523) and written as whole px: the sizes `fit`
+/// resolved are in layout px, the reader draws at `percent` of them. Keywords
+/// and the sizes Qt gives `h1` to `h5`, `big`, `small` and `<font size>` are
+/// multiples of the reader's default font, which already follows the scale;
+/// `em` and `%` are relative to a size that was scaled. 0 and 100 return
+/// `html` as it is.
+pub(crate) fn scale(html: &str, percent: u32) -> String {
+    if percent == 0 || percent == 100 {
+        return html.to_owned();
+    }
+    let factor = f64::from(percent) / 100.0;
+    let mut out = String::with_capacity(html.len());
+    let mut rest = html;
+    while let Some(start) = crate::work::find_lt(rest) {
+        out.push_str(&rest[..start]);
+        let len = tag_len(&rest[start..]);
+        let raw = &rest[start..start + len];
+        rest = &rest[start + len..];
+        let parsed = if raw.starts_with("</") {
+            None
+        } else {
+            parse_tag(raw)
+        };
+        match parsed {
+            Some(mut tag) if tag.attr("style").is_some() => {
+                if let Some(at) = tag.attrs.iter().position(|(n, _)| n == "style") {
+                    tag.attrs[at].1 = scale_style(&tag.attrs[at].1, factor);
+                }
+                tag.write(&mut out);
+            }
+            _ => out.push_str(raw),
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
+/// `style` with its px and pt `font-size` values multiplied by `factor`.
+fn scale_style(style: &str, factor: f64) -> String {
+    style
+        .split(';')
+        .map(|declaration| match declaration.split_once(':') {
+            Some((prop, value)) if prop.trim().eq_ignore_ascii_case("font-size") => {
+                match absolute_px(value) {
+                    Some(px) => format!("font-size:{}px", (px * factor).round().max(1.0)),
+                    None => declaration.to_owned(),
+                }
+            }
+            _ => declaration.to_owned(),
+        })
+        .collect::<Vec<_>>()
+        .join(";")
+}
+
+/// The size in px of a `font-size` value in px or pt; `None` for any other
+/// unit or a keyword. `!important` is dropped (Qt does not read it).
+fn absolute_px(value: &str) -> Option<f64> {
+    let value = value
+        .split('!')
+        .next()
+        .unwrap_or_default()
+        .trim()
+        .to_ascii_lowercase();
+    let px = length_px(&value, DEFAULT_PX)?;
+    (value.ends_with("px") || value.ends_with("pt")).then_some(px)
+}
+
 /// Rewrites the sizes `tag` sets and returns the size its content has.
 /// `scripted` is true for `sub`, `sup` and what is inside them.
 fn resize(tag: &mut Tag, inherited: f64, scripted: bool, max_px: f64) -> f64 {

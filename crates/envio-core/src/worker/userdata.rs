@@ -232,6 +232,12 @@ impl Worker<'_> {
         self.save_settings(settings);
     }
 
+    pub(super) fn set_interface_size(&mut self, percent: u32) {
+        let mut settings = self.store.settings.clone();
+        settings.interface_size = envio_store::snap_interface_size_percent(percent.into());
+        self.save_settings(settings);
+    }
+
     pub(super) fn allow_images_from(&mut self, address: &str) {
         let mut settings = self.store.settings.clone();
         settings.images_from.insert(address.trim().to_lowercase());

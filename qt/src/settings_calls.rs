@@ -81,6 +81,13 @@ impl qobject::EnvioCore {
         self.send_command(Command::SetFullscreen { on });
     }
 
+    /// The desktop interface size in percent; the core snaps and saves it.
+    pub fn choose_interface_size(self: Pin<&mut Self>, percent: i32) {
+        self.send_command(Command::SetInterfaceSize {
+            percent: u32::try_from(percent).unwrap_or(0),
+        });
+    }
+
     /// The list pane's width in grid units, from the splitter; the core
     /// clamps it and saves it.
     pub fn set_list_pane(self: Pin<&mut Self>, gu: i32) {

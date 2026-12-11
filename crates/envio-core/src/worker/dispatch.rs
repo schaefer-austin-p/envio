@@ -189,11 +189,16 @@ pub(crate) async fn handle(worker: &mut Worker<'_>, command: Command, at_ms: i64
             settings.notify_show_text = worker.store.settings.notify_show_text;
             settings.fullscreen = worker.store.settings.fullscreen;
             settings.list_pane_gu = worker.store.settings.list_pane_gu;
+            settings.interface_size = worker.store.settings.interface_size;
             worker.save_settings(settings);
             Flow::Continue
         }
         Command::SetNotify { account, on } => {
             worker.set_notify(&account, on);
+            Flow::Continue
+        }
+        Command::SetInterfaceSize { percent } => {
+            worker.set_interface_size(percent);
             Flow::Continue
         }
         Command::SetListPane { gu } => {

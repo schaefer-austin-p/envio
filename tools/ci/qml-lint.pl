@@ -219,6 +219,22 @@ for my $file (@ARGV) {
         }
     }
 
+    # Lengths go through Theme.gu, px or fpx (#523), so the Interface size
+    # reaches them: a bare number in a length binding (font.pixelSize: 14,
+    # width: 40, spacing: 8, margins, paddings) is refused. 0 and 1 (a
+    # hairline) stay. The one allow-list: the window's starting size in
+    # qml/Main.qml, which must not follow the scale.
+    {
+        my $len = qr/pixelSize|width|height|implicitWidth|implicitHeight|spacing|lineWidth|[xy]|[lL]eftMargin|[rR]ightMargin|[tT]opMargin|[bB]ottomMargin|margins|[lL]eftPadding|[rR]ightPadding|[tT]opPadding|[bB]ottomPadding|padding|horizontalOffset|verticalOffset|[hv]Spacing/;
+        while ($code =~ /(?<![\w])($len)\s*:\s*(-?\d+(?:\.\d+)?)\s*(?=[;}\n])/g) {
+            my ($prop, $num, $off) = ($1, $2, $-[0]);
+            next if $num == 0 || $num == 1;
+            next if $file =~ m{(?:^|/)qml/Main\.qml$} && $prop =~ /^(?:width|height)$/;
+            print "$file:" . line_of($code, $off) . ": raw length '$prop: $num' (use theme.gu(), px() or fpx())\n";
+            $bad = 1;
+        }
+    }
+
     # Swipe rows: no SwipeDelegate, leadingActions or trailingActions.
     while ($code =~ /\b(SwipeDelegate|leadingActions|trailingActions)\b/g) {
         print "$file:" . line_of($code, $-[0]) . ": $1 (no swipe actions on rows)\n";

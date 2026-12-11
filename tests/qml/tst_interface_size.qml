@@ -1,0 +1,239 @@
+import QtQuick 2.15
+import QtTest 1.2
+import "../../qml/platform"
+import "../../qml/components"
+import "../../qml/pages"
+import "../../qml/pages/settings"
+
+// #523 part 2: the Interface size. The setting reaches the Theme only on a
+// desktop (a phone session stays at 1), the Appearance page offers it as a
+// segmented control, Ctrl + / Ctrl - / Ctrl 0 step it from anywhere and say
+// so in a toast. With ENVIO_SHOTS_DIR set the screens are saved as PNGs for
+// the design review (docs/design/*-interface-size.html).
+Item {
+    id: root
+    width: 400
+    height: 700
+
+    Theme { id: thm }
+    MockCore { id: core }
+    InterfaceSize { id: desktop; phoneSession: false; percent: core.interfaceSize }
+    InterfaceSize { id: phone; phoneSession: true; percent: core.interfaceSize }
+    AppearancePage { id: appearance; theme: thm; core: core; interfaceSizeAvailable: true; anchors.fill: parent; visible: false }
+    AppearancePage { id: appearancePhone; theme: thm; core: core; anchors.fill: parent; visible: false }
+    Item {
+        id: shortWindow
+        width: 400
+        height: 420
+        visible: false
+        AppearancePage { id: appearanceShort; theme: thm; core: core; interfaceSizeAvailable: true; anchors.fill: parent }
+    }
+    Component { id: coreComponent; MockCore {} }
+    Component {
+        id: shellComponent
+        AppShell { width: 400; height: 700; uriSource: "" }
+    }
+
+    TestCase {
+        name: "InterfaceSize"
+        when: windowShown
+
+        readonly property var ann: ({ key: "ann", name: "Ann", display: "Ann", label: "", email: "ann@example.org", status: "", state: "ok", unread: 0, unreadText: "" })
+
+        function init() {
+            thm.interfaceScale = 1
+            thm.name = "carbon"
+            core.interfaceSize = 0
+            core.reset()
+            appearance.visible = false
+            appearancePhone.visible = false
+        }
+
+        function find(item, name) {
+            if (item.objectName === name) return item
+            const kids = item.children || []
+            for (let i = 0; i < kids.length; i++) {
+                const hit = find(kids[i], name)
+                if (hit !== null) return hit
+            }
+            if (item.contentItem && item.contentItem !== item) return find(item.contentItem, name)
+            return null
+        }
+
+        // A shell as a desktop (`available`) or a phone session.
+        function boot(available, size) {
+            const c = coreComponent.createObject(root)
+            c.accounts.append(ann)
+            c.interfaceSize = size
+            const s = createTemporaryObject(shellComponent, root, {
+                theme: thm, core: c, accounts: c.accounts, folders: c.folders,
+                messages: c.messages, outbox: c.outbox, suggestions: c.suggestions,
+                searchResults: c.searchResults, interfaceSizeAvailable: available
+            })
+            c.ready = true
+            tryVerify(function() { return s.depth === 1 })
+            return { core: c, shell: s }
+        }
+
+        // The scale: a desktop follows the setting, a phone stays at 1, and
+        // 0 (settings not yet known) is 1.
+        function test_the_desktop_follows_the_setting_and_the_phone_stays_at_1() {
+            compare(desktop.scale, 1)
+            core.interfaceSize = 125
+            compare(desktop.scale, 1.25)
+            compare(phone.scale, 1)
+            compare(desktop.available, true)
+            compare(phone.available, false)
+            core.interfaceSize = 150
+            compare(desktop.scale, 1.5)
+            compare(phone.scale, 1)
+        }
+
+        function test_the_theme_takes_the_scale() {
+            thm.interfaceScale = Qt.binding(function() { return desktop.scale })
+            core.interfaceSize = 150
+            compare(thm.gu(10), 120)
+            compare(thm.fpx(16), 24)
+            thm.interfaceScale = Qt.binding(function() { return phone.scale })
+            compare(thm.gu(10), 80)
+        }
+
+        function test_the_group_shows_only_on_the_desktop() {
+            appearance.visible = true
+            verify(find(appearance, "interfaceSizeControl").visible)
+            verify(find(appearance, "interfaceSizeHint").visible)
+            appearance.visible = false
+            appearancePhone.visible = true
+            verify(!find(appearancePhone, "interfaceSizeControl").visible)
+            verify(!find(appearancePhone, "interfaceSizeHint").visible)
+        }
+
+        function test_the_control_shows_the_setting_and_a_tap_asks_for_a_size() {
+            appearance.visible = true
+            const sel = function(p) { return find(appearance, "segment-" + p).selected }
+            verify(sel(100), "100 % while the setting is unknown")
+            core.interfaceSize = 125
+            verify(sel(125) && !sel(100) && !sel(115) && !sel(150))
+            core.autoEcho = false
+            find(appearance, "segment-150").clicked()
+            compare(core.called("chooseInterfaceSize").length, 1)
+            compare(core.called("chooseInterfaceSize")[0].args[0], 150)
+            verify(sel(125), "the control follows the core, not the tap")
+            compare(find(appearance, "segment-115").text, "115 %")
+            core.autoEcho = true
+        }
+
+        // At 150 % the page is longer than the window: it scrolls.
+        function test_the_page_scrolls_when_it_does_not_fit() {
+            shortWindow.visible = true
+            const flick = find(appearanceShort, "appearanceFlick")
+            thm.interfaceScale = 1.5
+            tryVerify(function() { return flick.contentHeight > flick.height }, 2000, "content " + flick.contentHeight + " in " + flick.height)
+            thm.interfaceScale = 1
+            shortWindow.visible = false
+        }
+
+        function test_ctrl_plus_steps_up_with_a_toast_and_stops_at_150() {
+            const b = boot(true, 115)
+            const toast = find(b.shell, "sizeToast")
+            verify(!toast.visible)
+            b.shell.zoomInShortcut.activated()
+            compare(b.core.called("chooseInterfaceSize")[0].args[0], 125)
+            verify(toast.visible)
+            compare(toast.text, "Interface size 125 %")
+            b.shell.zoomInShortcut.activated()
+            compare(b.core.called("chooseInterfaceSize")[1].args[0], 150)
+            b.core.reset()
+            b.shell.zoomInShortcut.activated()
+            compare(b.core.called("chooseInterfaceSize").length, 0, "no step past 150")
+            compare(toast.text, "Interface size 150 %")
+        }
+
+        function test_ctrl_minus_steps_down_and_stops_at_100() {
+            const b = boot(true, 125)
+            b.shell.zoomOutShortcut.activated()
+            compare(b.core.called("chooseInterfaceSize")[0].args[0], 115)
+            compare(find(b.shell, "sizeToast").text, "Interface size 115 %")
+            b.shell.zoomOutShortcut.activated()
+            compare(b.core.called("chooseInterfaceSize")[1].args[0], 100)
+            b.core.reset()
+            b.shell.zoomOutShortcut.activated()
+            compare(b.core.called("chooseInterfaceSize").length, 0)
+            compare(find(b.shell, "sizeToast").text, "Interface size 100 %")
+        }
+
+        function test_ctrl_0_goes_back_to_100() {
+            const b = boot(true, 150)
+            b.shell.zoomResetShortcut.activated()
+            compare(b.core.called("chooseInterfaceSize")[0].args[0], 100)
+            compare(find(b.shell, "sizeToast").text, "Interface size 100 %")
+        }
+
+        // Two presses before the core has answered: the second steps from
+        // the size the first asked for.
+        function test_a_second_press_before_the_answer_steps_on() {
+            const b = boot(true, 100)
+            b.core.autoEcho = false
+            b.shell.zoomInShortcut.activated()
+            b.shell.zoomInShortcut.activated()
+            compare(b.core.called("chooseInterfaceSize").map(function(c) { return c.args[0] }), [115, 125])
+        }
+
+        function test_the_keys_do_nothing_on_the_phone() {
+            const b = boot(false, 100)
+            verify(!b.shell.zoomInShortcut.enabled)
+            verify(!b.shell.zoomOutShortcut.enabled)
+            verify(!b.shell.zoomResetShortcut.enabled)
+            b.shell.stepInterfaceSize(1)
+            compare(b.core.called("chooseInterfaceSize").length, 0)
+            verify(!find(b.shell, "sizeToast").visible)
+        }
+
+        function test_the_keys_are_the_zoom_keys() {
+            const b = boot(true, 100)
+            compare(b.shell.zoomInShortcut.sequences.length, 2)
+            compare(b.shell.zoomInShortcut.sequences[1], "Ctrl+=")
+            compare(b.shell.zoomOutShortcut.sequences.length, 1)
+            compare(b.shell.zoomResetShortcut.sequence.toString(), "Ctrl+0")
+        }
+
+        function test_the_toast_goes_after_1500_ms() {
+            const b = boot(true, 100)
+            b.shell.zoomInShortcut.activated()
+            const toast = find(b.shell, "sizeToast")
+            verify(toast.visible)
+            compare(toast.duration, 1500)
+            tryVerify(function() { return !toast.visible }, 3000)
+        }
+
+        // The design review's shots, only with ENVIO_SHOTS_DIR set.
+        function save(item, name) {
+            if (shotsDir === "") return
+            const ground = Qt.createQmlObject('import QtQuick 2.15; Rectangle { z: -1; anchors.fill: parent }', item)
+            ground.color = thm.ground
+            waitForRendering(item)
+            let done = false
+            item.grabToImage(function(res) { res.saveToFile(shotsDir + "/" + name + ".png"); done = true })
+            tryVerify(function() { return done })
+            ground.destroy()
+        }
+
+        function test_shots_of_the_appearance_page() {
+            if (shotsDir === "") skip("ENVIO_SHOTS_DIR is not set")
+            for (const look of ["carbon", "airmail"]) for (const dark of ["light", "dark"]) for (const pct of [100, 115, 125, 150]) {
+                thm.name = look
+                thm.darkMode = dark
+                core.interfaceSize = pct
+                thm.interfaceScale = pct / 100
+                for (const [w, h, tag] of [[360, 640, "phone"], [1280, 800, "wide"], [380, 640, "narrow"]]) {
+                    appearance.visible = true
+                    appearance.parent.width = w
+                    appearance.parent.height = h
+                    save(appearance, "appearance-" + look + "-" + dark + "-" + pct + "-" + tag)
+                }
+            }
+            appearance.parent.width = 400
+            appearance.parent.height = 700
+        }
+    }
+}

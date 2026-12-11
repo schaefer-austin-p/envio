@@ -24,6 +24,8 @@ Item {
     property bool fullscreen: false
     // The list pane width in gu (0 until the settings arrive).
     property int listPaneGu: 0
+    // The desktop interface size in percent (0 until the settings arrive).
+    property int interfaceSize: 0
     // The message the reader shows; 0 for none (`setOpenMessage` sets it).
     property real openMessage: 0
     // The keyboard-focus row (`stepFocus` moves it); 0 for none.
@@ -159,6 +161,10 @@ Item {
     // The real core echoes the settings after every save; a test sets
     // `autoEcho` false to deliver the echo itself with `echoSettings`.
     property bool autoEcho: true
+    function chooseInterfaceSize(percent) {
+        record("chooseInterfaceSize", [percent])
+        if (autoEcho) interfaceSize = percent
+    }
     function setListPane(gu) {
         record("setListPane", [gu])
         if (autoEcho) echoSettings(gu)

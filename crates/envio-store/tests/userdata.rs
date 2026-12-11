@@ -36,6 +36,7 @@ fn settings_round_trip() {
         notify_show_text: true,
         fullscreen: true,
         list_pane_gu: 64,
+        interface_size: 125,
     };
     save_settings(&path, &settings).unwrap();
     assert_eq!(load_settings(&path).unwrap(), settings);

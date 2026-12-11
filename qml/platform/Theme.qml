@@ -62,10 +62,16 @@ Control {
     // spacing of the boards, drawn at scale 1), fpx(n) a font pixel size.
     // Plain numbers stay only for 0, 1 px hairlines and borders (they must
     // stay crisp), and what is no length: opacity, durations, counts,
-    // ratios, angles. interfaceScale is not a Qt scale factor: lengths handed
-    // to Rust (the reader's body width) already carry it, but the mail's own
-    // inline px font sizes and envio-mime's fontsize constants do not; part 2
-    // of #523 decides how they follow it.
+    // ratios, angles (tools/ci/qml-lint.pl refuses a bare number in a length
+    // binding). interfaceScale is not a Qt scale factor: lengths handed to
+    // Rust (the reader's body width) already carry it. The mail's own px and
+    // pt font sizes follow it in the core: it knows the setting (percent),
+    // envio-mime's fontsize pass fits sizes in layout px, with the cap from
+    // the body width divided by the scale, and then multiplies them by it
+    // (RenderOptions.font_scale_percent). The sizes Qt gives headings,
+    // `big`, `small` and keywords are multiples of the reader's default
+    // font (bodySize), which carries the scale already. A change of the
+    // scale moves the body width, which makes the reader render again.
     function gu(n) { return Math.round(n * gridUnit * interfaceScale) }
     function px(n) { return n * interfaceScale }
     function fpx(n) { return Math.round(n * interfaceScale) }

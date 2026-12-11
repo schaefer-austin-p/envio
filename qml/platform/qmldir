@@ -3,3 +3,4 @@ DisplayCorners 1.0 DisplayCorners.qml
 Content 1.0 Content.qml
 ShareIn 1.0 ShareIn.qml
 WindowMode 1.0 WindowMode.qml
+InterfaceSize 1.0 InterfaceSize.qml

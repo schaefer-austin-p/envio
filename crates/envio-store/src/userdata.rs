@@ -68,6 +68,28 @@ pub struct Settings {
     /// values snap into `LIST_PANE_MIN_GU..=LIST_PANE_MAX_GU`.
     #[serde(deserialize_with = "clamp_list_pane")]
     pub list_pane_gu: u32,
+    /// The desktop interface size in percent (#523); read values snap to
+    /// the nearest of `INTERFACE_SIZES`. The phone ignores it.
+    #[serde(deserialize_with = "snap_interface_size")]
+    pub interface_size: u32,
+}
+
+/// The sizes the Interface size control offers, in percent; 100 is default.
+pub const INTERFACE_SIZES: [u32; 4] = [100, 115, 125, 150];
+pub const INTERFACE_SIZE_DEFAULT: u32 = 100;
+
+/// `percent` snapped to the nearest allowed size (the lower one on a tie).
+pub fn snap_interface_size_percent(percent: i64) -> u32 {
+    INTERFACE_SIZES
+        .into_iter()
+        .min_by_key(|s| (i64::from(*s) - percent).abs())
+        .unwrap_or(INTERFACE_SIZE_DEFAULT)
+}
+
+fn snap_interface_size<'de, D: serde::Deserializer<'de>>(
+    de: D,
+) -> std::result::Result<u32, D::Error> {
+    Ok(snap_interface_size_percent(i64::deserialize(de)?))
 }
 
 /// The list pane's default, smallest and largest width in grid units.
@@ -99,6 +121,7 @@ impl Default for Settings {
             notify_show_text: false,
             fullscreen: false,
             list_pane_gu: LIST_PANE_DEFAULT_GU,
+            interface_size: INTERFACE_SIZE_DEFAULT,
         }
     }
 }
@@ -323,6 +346,37 @@ mod tests {
         };
         save_settings(&path, &settings).unwrap();
         assert_eq!(load_settings(&path).unwrap().list_pane_gu, 61);
+    }
+
+    #[test]
+    fn interface_size_defaults_snaps_and_round_trips() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("settings.json");
+        fs::write(&path, r#"{"version": 1}"#).unwrap();
+        assert_eq!(load_settings(&path).unwrap().interface_size, 100);
+        for (text, want) in [
+            ("0", 100),
+            ("-5", 100),
+            ("110", 115),
+            ("120", 115),
+            ("130", 125),
+            ("140", 150),
+            ("999", 150),
+            ("125", 125),
+        ] {
+            fs::write(
+                &path,
+                format!(r#"{{"version": 1, "interface_size": {text}}}"#),
+            )
+            .unwrap();
+            assert_eq!(load_settings(&path).unwrap().interface_size, want, "{text}");
+        }
+        let settings = Settings {
+            interface_size: 150,
+            ..Settings::default()
+        };
+        save_settings(&path, &settings).unwrap();
+        assert_eq!(load_settings(&path).unwrap().interface_size, 150);
     }
 
     #[test]

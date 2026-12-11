@@ -308,6 +308,27 @@ fn a_stale_save_keeps_the_notification_switches() {
 }
 
 #[test]
+fn the_interface_size_is_snapped_saved_and_kept_by_a_stale_save() {
+    let (h, _) = started(|_| ());
+    settings_event(&h);
+    h.send(Command::SetInterfaceSize { percent: 125 });
+    assert_eq!(settings_event(&h).interface_size, 125);
+    assert_eq!(
+        load_settings(&h.paths().settings()).unwrap().interface_size,
+        125
+    );
+    h.send(Command::SetInterfaceSize { percent: 500 });
+    assert_eq!(settings_event(&h).interface_size, 150);
+    h.send(Command::SetInterfaceSize { percent: 1 });
+    assert_eq!(settings_event(&h).interface_size, 100);
+    h.send(Command::SetInterfaceSize { percent: 115 });
+    assert_eq!(settings_event(&h).interface_size, 115);
+    // An app save built from an older snapshot must not undo the size.
+    h.send(Command::SaveSettings(Settings::default()));
+    assert_eq!(settings_event(&h).interface_size, 115);
+}
+
+#[test]
 fn the_list_pane_width_is_clamped_saved_and_kept_by_a_stale_save() {
     let (h, _) = started(|_| ());
     settings_event(&h);
