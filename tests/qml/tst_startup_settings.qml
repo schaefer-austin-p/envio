@@ -17,7 +17,8 @@ Item {
     // What a user who chose Airmail, dark and Fullscreen has saved.
     readonly property string saved: JSON.stringify({
         theme: "airmail", dark: "dark", fullscreen: true,
-        sync_window_days: 90, list_pane_gu: 40, notify_show_text: true
+        sync_window_days: 90, list_pane_gu: 40, notify_show_text: true,
+        interface_size: 125
     })
     // The look the defaults give, to compare colours with.
     Theme { id: airmailDark; name: "airmail"; darkMode: "dark" }
@@ -53,6 +54,7 @@ Item {
             compare(core.syncDays, 90)
             compare(core.listPaneGu, 40)
             compare(core.notifyShowText, true)
+            compare(core.interfaceSize, 125)
         }
 
         function test_no_file_is_the_defaults() {
@@ -60,6 +62,7 @@ Item {
             compare(core.theme, "carbon")
             compare(core.darkMode, "system")
             compare(core.fullscreen, false)
+            compare(core.interfaceSize, 100)
         }
 
         function test_a_corrupt_file_is_the_defaults_and_stays_put() {
