@@ -82,8 +82,11 @@ Hosted on Forgejo (code.austinschaefer.com/schaefera/envio), default branch
   `cargo make qml-test` for QML.
 - Standard (a feature or fix in trunk code): the light tier, plus
   `cargo make app-docker` and the full E2E suite, `cargo make e2e-docker`.
-  CI runs the same as its `e2e` job (on a PR only when `cargo xtask affected`
-  or the files under `qt/`, `qml/`, `tools/e2e/` changed).
+  CI runs the same as its `e2e` job: on a push always; on a PR when
+  `cargo xtask affected` picks a crate, or a file changed under `qt/`,
+  `qml/`, `tools/e2e/`, `crates/envio-net/tests/stalwart/`, or one of
+  `tools/ci/{e2e,stalwart,dind}.sh`, `CMakeLists.txt`, `Makefile.toml`,
+  `.forgejo/workflows/ci.yml`. A failed run uploads its screenshots and logs.
 - A change to a screen or flow the six cases cover (add account, send,
   Outbox offline, draft kill, reply and forward, move and delete) runs the
   case first and adds or extends one when it adds a main flow.
@@ -108,4 +111,5 @@ Trunk:
 - Gate configs: `clippy.toml`, `Makefile.toml`.
 
 Leaf: other QML pages, `qml/platform/ut/` details, docs, translations,
-`crates/envio-e2e/` tests.
+`crates/envio-e2e/` tests, `tools/e2e/` (the case harness; its CI job and
+`tools/ci/e2e.sh` stay trunk).

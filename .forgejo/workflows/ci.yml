@@ -209,7 +209,8 @@ jobs:
   # The end-to-end cases (tools/e2e): the built app under a headless Wayland
   # compositor against a throwaway Stalwart. On a PR only when something the
   # cases run on changed: a crate cargo xtask affected picks, or qt/, the
-  # QML, the harness, the build files. Master and tags always run it.
+  # QML, the harness, the build files, the e2e CI plumbing. A push (master,
+  # tags) always runs it.
   e2e:
     needs: app
     runs-on: docker
@@ -235,7 +236,7 @@ jobs:
             exit 0
           fi
           args=$(cargo xtask affected --base "origin/$BASE")
-          files=$(git diff --name-only "origin/$BASE...HEAD" | grep -E '^(qt/|qml/|tools/e2e/|tools/ci/e2e.sh|crates/envio-net/tests/stalwart/|CMakeLists.txt)' || true)
+          files=$(git diff --name-only "origin/$BASE...HEAD" | grep -E '^(qt/|qml/|tools/e2e/|tools/ci/(e2e|stalwart|dind).sh|crates/envio-net/tests/stalwart/|CMakeLists.txt|Makefile.toml|.forgejo/workflows/ci.yml)' || true)
           if [ -n "$args" ] || [ -n "$files" ]; then
             echo "run=true" >>"$GITHUB_OUTPUT"
           else
@@ -256,6 +257,7 @@ jobs:
             app-deps-
 
       - name: Cache app build output
+        id: c_e2e
         if: steps.pick.outputs.run == 'true'
         uses: actions/cache/restore@v4
         with:
@@ -270,6 +272,15 @@ jobs:
         if: steps.pick.outputs.run == 'true'
         run: tools/ci/e2e.sh build
 
+      - name: Save e2e build cache (master only)
+        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/master' && steps.c_e2e.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            target/ci-qt
+            build-e2e
+          key: ${{ steps.c_e2e.outputs.cache-primary-key }}
+
       - name: Start Stalwart
         id: stalwart
         if: steps.pick.outputs.run == 'true'
@@ -277,7 +288,17 @@ jobs:
 
       - name: End-to-end cases
         if: steps.pick.outputs.run == 'true'
+        env:
+          E2E_KEEP: ${{ github.workspace }}/target/e2e-artifacts
         run: tools/ci/e2e.sh run
+
+      - name: Upload failure screenshots and logs
+        if: failure() && steps.pick.outputs.run == 'true'
+        uses: actions/upload-artifact@v3
+        with:
+          name: e2e-artifacts
+          path: target/e2e-artifacts
+          if-no-files-found: ignore
 
       - name: Stop Stalwart
         if: always() && steps.stalwart.outcome != 'skipped'

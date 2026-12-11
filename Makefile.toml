@@ -114,7 +114,13 @@ docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp \
   "${APP_CI_IMAGE}" tools/ci/e2e.sh build
 settings=$(crates/envio-net/tests/stalwart/up.sh)
 eval "$settings"
-docker run --rm --network host \
+keep=
+if [ -n "${E2E_KEEP:-}" ]; then
+  mkdir -p "$E2E_KEEP"
+  keep="-v $(cd "$E2E_KEEP" && pwd):/keep -e E2E_KEEP=/keep"
+fi
+# shellcheck disable=SC2086 # $keep is a list of docker options
+docker run --rm --network host $keep \
   -v "${CARGO_MAKE_WORKING_DIRECTORY}:/src" -w /src \
   -e BUILD_DIR=/src/build-e2e -e E2E_CASES="${E2E_CASES:-}" -e E2E_TIMEOUT -e E2E_TIME_SCALE \
   -e STALWART_HOST -e STALWART_IMAP_PORT -e STALWART_SUBMISSION_PORT \

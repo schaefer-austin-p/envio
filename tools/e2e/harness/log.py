@@ -20,6 +20,8 @@ def wait_until(what, check, timeout=20.0, every=0.1):
     while True:
         try:
             last = check()
+        except TimeoutError:  # the per-case alarm (conftest) is not "not there yet"
+            raise
         except (OSError, Failure) as err:  # a hook not up yet, an item not there yet
             last = err
         else:

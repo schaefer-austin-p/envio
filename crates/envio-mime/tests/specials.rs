@@ -75,6 +75,24 @@ fn bracketed_ids_are_not_bracketed_twice() {
 }
 
 #[test]
+fn half_bracketed_and_empty_ids() {
+    let mut o = outgoing();
+    o.in_reply_to = Some("<>".to_owned());
+    o.references = vec![
+        "<a@e.com".to_owned(),
+        "<>".to_owned(),
+        "b@e.com>".to_owned(),
+    ];
+    let built = build(&o, 0, "x@example.org");
+    let text = String::from_utf8_lossy(&built.bytes);
+    assert!(!text.to_lowercase().contains("in-reply-to:"));
+    assert_eq!(
+        header_text(&built.bytes, "references"),
+        "References: <a@e.com> <b@e.com>"
+    );
+}
+
+#[test]
 fn from_address_specials_are_stripped() {
     for special in "<>,;:\"()[]\\".chars() {
         let mut o = outgoing();

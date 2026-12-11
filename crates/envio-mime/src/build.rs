@@ -212,17 +212,16 @@ fn unsafe_email(text: &str) -> bool {
     unsafe_token(text) || has_specials(text)
 }
 
-/// A Message-ID without its own `<` and `>`.
+/// A Message-ID without its own `<` and `>` (each side on its own, so a
+/// one-sided `<a@b` is not written as `<<a@b>`).
 fn bare_id(id: &str) -> &str {
-    let id = id.trim();
-    id.strip_prefix('<')
-        .and_then(|rest| rest.strip_suffix('>'))
-        .unwrap_or(id)
+    let id = id.strip_prefix('<').unwrap_or(id);
+    id.strip_suffix('>').unwrap_or(id)
 }
 
 /// Like [`unsafe_email`], but a Message-ID may carry its own `<` and `>`.
 fn unsafe_id(text: &str) -> bool {
-    unsafe_token(text) || has_specials(&text.replace(['<', '>'], ""))
+    unsafe_token(text) || bare_id(text).is_empty() || has_specials(&text.replace(['<', '>'], ""))
 }
 
 /// The addresses that are safe to write into a header.

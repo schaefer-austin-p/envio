@@ -66,6 +66,7 @@ cmake --build "$build" -j "$(nproc)"
 
 section "build: the end-to-end test hook is not in the shipped binary (#527)"
 # qt/e2e_hook.cpp is compiled only with -DENVIO_E2E_HOOK=ON (tools/ci/e2e.sh).
+[ -f "$build/envio" ] || { echo "no binary at $build/envio to check"; exit 1; }
 if grep -aq ENVIO_E2E_SOCKET "$build/envio"; then
   echo "the default build contains the test hook"
   exit 1

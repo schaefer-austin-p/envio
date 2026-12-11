@@ -10,7 +10,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(ENVIO_WERROR "Treat compiler warnings as errors (on in CI)" OFF)
 option(ENVIO_E2E_HOOK "Compile in the end-to-end test hook (qt/e2e_hook.cpp, tools/e2e); never in a package" OFF)
-option(ENVIO_QMLTEST"Build envio-qmltest, the QML test runner that links the Envio module" OFF)
+option(ENVIO_QMLTEST "Build envio-qmltest, the QML test runner that links the Envio module" OFF)
 
 find_package(Qt5 5.15 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 DBus)
 
@@ -119,7 +119,9 @@ endif()
 
 # tools/e2e's socket hook: finds items by objectName and acts on them (#527).
 if(ENVIO_E2E_HOOK)
+  find_package(Qt5 5.15 REQUIRED COMPONENTS Network)
   target_sources(envio PRIVATE qt/e2e_hook.cpp)
+  target_link_libraries(envio PRIVATE Qt5::Network)
   target_compile_definitions(envio PRIVATE ENVIO_E2E_HOOK)
 endif()
 

@@ -3,6 +3,7 @@
 on the same folders. Logs go to the case's folder in E2E_RUN_DIR."""
 
 import os
+import shutil
 import signal
 import subprocess
 import tempfile
@@ -26,7 +27,11 @@ class Compositor:
             stdout=self.log,
             stderr=subprocess.STDOUT,
         )
-        wait_until("the compositor's socket", lambda: (runtime / self.socket).exists(), 20)
+        try:
+            wait_until("the compositor's socket", lambda: (runtime / self.socket).exists(), 20)
+        except BaseException:
+            self.stop()
+            raise
 
     def stop(self):
         self.proc.terminate()
@@ -34,6 +39,7 @@ class Compositor:
             self.proc.wait(5)
         except subprocess.TimeoutExpired:
             self.proc.kill()
+            self.proc.wait()
         self.log.close()
 
 
@@ -48,11 +54,19 @@ class Bus:
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
-        wait_until("the session bus", lambda: (runtime / "bus").exists(), 10)
+        try:
+            wait_until("the session bus", lambda: (runtime / "bus").exists(), 10)
+        except BaseException:
+            self.stop()
+            raise
 
     def stop(self):
         self.proc.terminate()
-        self.proc.wait(5)
+        try:
+            self.proc.wait(5)
+        except subprocess.TimeoutExpired:
+            self.proc.kill()
+            self.proc.wait()
 
 
 class Sandbox:
@@ -68,8 +82,13 @@ class Sandbox:
         for d in ("home", "data", "cache", "config"):
             (self.root / d).mkdir()
         self.hook_path = self.runtime / "hook.sock"
-        self.compositor = Compositor(self.runtime, self.out)
-        self.bus = Bus(self.runtime)
+        self.compositor = self.bus = None
+        try:
+            self.compositor = Compositor(self.runtime, self.out)
+            self.bus = Bus(self.runtime)
+        except BaseException:
+            self._teardown()
+            raise
         self.proc = None
         self.hook = None
         self.starts = 0
@@ -113,6 +132,8 @@ class Sandbox:
             try:
                 up()
                 return self.hook
+            except TimeoutError:
+                raise
             except (OSError, Failure) as err:
                 if self.proc.poll() is not None or time.monotonic() > deadline:
                     raise Failure(f"the app did not come up: {err}") from None
@@ -127,10 +148,16 @@ class Sandbox:
             self.hook.close()
         self.hook = None
 
+    def _teardown(self):
+        for part in (self.compositor, self.bus):
+            if part:
+                part.stop()
+        if not os.environ.get("E2E_KEEP_SANDBOX"):
+            shutil.rmtree(self.root, ignore_errors=True)
+
     def stop(self):
         self.kill()
-        self.compositor.stop()
-        self.bus.stop()
+        self._teardown()
 
     def log_tail(self, lines=60):
         text = []

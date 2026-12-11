@@ -4,7 +4,6 @@ import time
 
 import pytest
 from harness import flows
-from harness.log import scaled
 
 pytestmark = pytest.mark.phone
 
@@ -14,7 +13,7 @@ def test_draft_survives_kill(box, user, proxies):
     flows.add_account(hook, user, proxies)
     flows.new_message(hook)
     flows.compose(hook, "", "Unfinished thought", "Dear friend, this was typed and then")
-    time.sleep(scaled(1.2))
+    time.sleep(1.2)  # not scaled: "saved within about 1 s" is the rule under test
     box.kill()
 
     hook = box.launch()

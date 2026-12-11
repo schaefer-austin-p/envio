@@ -75,7 +75,7 @@ def pytest_runtest_makereport(item, call):
         except Exception:  # the app may be gone: the log tells why
             pass
         report.sections.append(("the app's log", box.log_tail()))
-    if report.when == "call":
+    if report.when == "call" and box is not None:
         Tally.passed += report.passed
         Tally.failed += report.failed
     if report.skipped and report.when in ("setup", "call"):
