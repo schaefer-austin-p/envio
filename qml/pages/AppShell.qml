@@ -23,6 +23,9 @@ Item {
     required property var core
     // The Fullscreen switch in Appearance shows only where the platform has it.
     property bool fullscreenAvailable: false
+    // The Interface size setting and its keys (#523): the desktop only,
+    // never in a Lomiri session (Main binds it).
+    property bool interfaceSizeAvailable: false
     required property var accounts
     required property var folders
     required property var messages
@@ -748,6 +751,7 @@ Item {
         id: settingsPage
         SettingsPage {
             theme: root.theme
+            interfaceSizeAvailable: root.interfaceSizeAvailable
             core: root.core
             onBackRequested: stack.pop()
             onAppearanceRequested: stack.push(appearancePage)
@@ -760,7 +764,7 @@ Item {
     }
     Component {
         id: appearancePage
-        AppearancePage { theme: root.theme; core: root.core; fullscreenAvailable: root.fullscreenAvailable; onBackRequested: stack.pop() }
+        AppearancePage { theme: root.theme; core: root.core; fullscreenAvailable: root.fullscreenAvailable; interfaceSizeAvailable: root.interfaceSizeAvailable; onBackRequested: stack.pop() }
     }
     Component {
         id: syncPage
@@ -943,7 +947,72 @@ Item {
         }
         onHelpRequested: help.open()
     }
-    ShortcutsDialog { id: help; theme: root.theme }
+    ShortcutsDialog { id: help; theme: root.theme; zoomKeys: root.interfaceSizeAvailable }
+
+    // Ctrl + (and Ctrl =), Ctrl - and Ctrl 0 change the interface size from
+    // anywhere in the window, and say so in a toast. A press before the
+    // core's answer arrives steps from the size it asked for.
+    InterfaceSize { id: sizeList }
+    readonly property var interfaceSizes: sizeList.sizes
+    property int interfaceSizeAsked: 0
+    function interfaceSizeNow() {
+        return interfaceSizeAsked > 0 ? interfaceSizeAsked : (root.core.interfaceSize > 0 ? root.core.interfaceSize : 100)
+    }
+    // `delta` steps along the sizes, clamped at both ends; null resets to 100.
+    function stepInterfaceSize(delta) {
+        if (!interfaceSizeAvailable) return
+        const sizes = interfaceSizes
+        const at = Math.max(0, sizes.indexOf(interfaceSizeNow()))
+        const to = delta === null ? 100 : sizes[Math.max(0, Math.min(sizes.length - 1, at + delta))]
+        if (to !== interfaceSizeNow()) {
+            interfaceSizeAsked = to
+            root.core.chooseInterfaceSize(to)
+        }
+        sizeToast.show(qsTr("Interface size %1 %").arg(to))
+    }
+    Connections {
+        target: root.core
+        // Every Settings event answers the ask, applied or not: a save that
+        // did not take leaves interfaceSize as it was (with a notice), and
+        // the next key steps from that, not from the size that was asked for.
+        function onSettingsEchoed() { root.interfaceSizeAsked = 0 }
+        function onInterfaceSizeChanged() { root.interfaceSizeAsked = 0 }
+    }
+    readonly property alias zoomInShortcut: zoomIn
+    readonly property alias zoomOutShortcut: zoomOut
+    readonly property alias zoomResetShortcut: zoomReset
+    Shortcut {
+        id: zoomIn
+        sequences: [StandardKey.ZoomIn, "Ctrl+="]
+        context: Qt.ApplicationShortcut
+        enabled: root.interfaceSizeAvailable
+        onActivated: root.stepInterfaceSize(1)
+    }
+    Shortcut {
+        id: zoomOut
+        sequences: [StandardKey.ZoomOut]
+        context: Qt.ApplicationShortcut
+        enabled: root.interfaceSizeAvailable
+        onActivated: root.stepInterfaceSize(-1)
+    }
+    Shortcut {
+        id: zoomReset
+        sequence: "Ctrl+0"
+        context: Qt.ApplicationShortcut
+        enabled: root.interfaceSizeAvailable
+        onActivated: root.stepInterfaceSize(null)
+    }
+
+    Toast {
+        id: sizeToast
+        objectName: "sizeToast"
+        theme: root.theme
+        duration: 1500
+        z: 5
+        stackRank: 3
+        x: Math.round((parent.width - width) / 2)
+        y: parent.height - height - root.theme.frameInset - root.theme.toastBottomMargin - lift
+    }
 
     Toast {
         id: sentToast

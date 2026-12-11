@@ -15,6 +15,8 @@ Item {
     signal imagesRequested()
     signal accountsRequested()
     signal aboutRequested()
+    // Desktop only (#523): the dialog lists the Interface size keys.
+    property bool interfaceSizeAvailable: false
     readonly property alias shortcuts: shortcutsDialog
 
     TopBar {
@@ -72,5 +74,5 @@ Item {
         }
     }
 
-    ShortcutsDialog { id: shortcutsDialog; theme: root.theme }
+    ShortcutsDialog { id: shortcutsDialog; theme: root.theme; zoomKeys: root.interfaceSizeAvailable }
 }

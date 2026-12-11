@@ -314,7 +314,7 @@ pub enum Command {
     /// Save the settings except the allowed image senders and the
     /// notification switches, which the worker keeps as they are (they
     /// change only by `AllowImagesFrom`, `DisallowImagesFrom`, `SetNotify`
-    /// `SetNotifyText`, `SetFullscreen` and `SetListPane`); the answer is `Settings`.
+    /// `SetNotifyText`, `SetFullscreen`, `SetListPane` and `SetInterfaceSize`); the answer is `Settings`.
     SaveSettings(Settings),
     /// Turn one account's new-mail notifications on or off. Applied to the
     /// worker's own settings, so toggles never overwrite one another; the
@@ -330,6 +330,10 @@ pub enum Command {
     /// allowed range. Applied to the worker's own settings; the answer is
     /// `Settings`.
     SetListPane { gu: u32 },
+    /// The desktop interface size in percent (#523); snapped to the nearest
+    /// of 100, 115, 125 and 150. Applied to the worker's own settings; the
+    /// answer is `Settings`.
+    SetInterfaceSize { percent: u32 },
     /// Always load remote images from this sender. Open the message again
     /// to see them.
     AllowImagesFrom { address: String },
@@ -392,6 +396,7 @@ impl Command {
             Self::SetNotifyText { .. } => "SetNotifyText",
             Self::SetFullscreen { .. } => "SetFullscreen",
             Self::SetListPane { .. } => "SetListPane",
+            Self::SetInterfaceSize { .. } => "SetInterfaceSize",
             Self::AllowImagesFrom { .. } => "AllowImagesFrom",
             Self::DisallowImagesFrom { .. } => "DisallowImagesFrom",
             #[cfg(feature = "test-hooks")]

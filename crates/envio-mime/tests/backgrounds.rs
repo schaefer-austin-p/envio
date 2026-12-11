@@ -7,6 +7,7 @@ fn clean(html: &str) -> String {
     let options = RenderOptions {
         max_image_width: 360,
         max_font_px: 0,
+        font_scale_percent: 0,
         ..RenderOptions::default()
     };
     sanitize_html(html, &options).html

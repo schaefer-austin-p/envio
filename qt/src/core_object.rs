@@ -43,6 +43,7 @@ pub mod qobject {
         #[qproperty(bool, notify_show_text, cxx_name = "notifyShowText")]
         #[qproperty(bool, fullscreen)]
         #[qproperty(i32, list_pane_gu, cxx_name = "listPaneGu")]
+        #[qproperty(i32, interface_size, cxx_name = "interfaceSize")]
         // Read-only: `setOpenMessage` below is the (invokable) way to set it.
         #[qproperty(i64, open_message, cxx_name = "openMessage", READ, NOTIFY)]
         // Read-only: `stepFocus` below moves it (keyboard focus row, 0 for none).
@@ -354,6 +355,9 @@ pub mod qobject {
         #[cxx_name = "chooseFullscreen"]
         fn choose_fullscreen(self: Pin<&mut EnvioCore>, on: bool);
         #[qinvokable]
+        #[cxx_name = "chooseInterfaceSize"]
+        fn choose_interface_size(self: Pin<&mut EnvioCore>, percent: i32);
+        #[qinvokable]
         #[cxx_name = "setListPane"]
         fn set_list_pane(self: Pin<&mut EnvioCore>, gu: i32);
         /// The splitter's bounds and default in gu (the store's constants).
@@ -512,6 +516,8 @@ pub struct EnvioCoreRust {
     pub(crate) fullscreen: bool,
     /// The two-pane layout's list width in grid units (the splitter).
     pub(crate) list_pane_gu: i32,
+    /// The desktop interface size in percent (100, 115, 125, 150).
+    pub(crate) interface_size: i32,
     /// The message the reader shows; 0 for none (`Ui::open_message`).
     pub(crate) open_message: i64,
     /// The keyboard-focus row; 0 for none (`Ui::focus_message`).

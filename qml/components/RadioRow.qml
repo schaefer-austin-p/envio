@@ -14,6 +14,15 @@ AbstractButton {
     property bool selected: false
     signal activated()
 
+    // Whole pixels at any interface size (115 and 125 % gave a ring
+    // notched on one side); the dot has the ring's parity so it centres.
+    readonly property int ringSize: Math.round(theme.px(22))
+    readonly property int ringBorder: Math.max(1, Math.round(theme.px(2)))
+    readonly property int dotSize: {
+        const d = Math.round(theme.px(10))
+        return (ringSize - d) % 2 === 0 ? d : d + 1
+    }
+
     implicitHeight: Math.max(theme.touch, col.implicitHeight + theme.gu(2))
     Accessible.role: Accessible.RadioButton
     Accessible.checked: selected
@@ -51,20 +60,21 @@ AbstractButton {
         }
         Rectangle {
             id: dot
+            objectName: "radioRing"
             anchors.right: parent.right
             anchors.rightMargin: root.theme.gu(2)
             anchors.verticalCenter: parent.verticalCenter
-            width: root.theme.px(22)
-            height: root.theme.px(22)
+            width: root.ringSize
+            height: root.ringSize
             radius: width / 2
             color: "transparent"
-            border.width: root.theme.px(2)
+            border.width: root.ringBorder
             border.color: root.theme.primary
             Rectangle {
                 visible: root.selected
                 anchors.centerIn: parent
-                width: root.theme.px(10)
-                height: root.theme.px(10)
+                width: root.dotSize
+                height: root.dotSize
                 radius: width / 2
                 color: root.theme.primary
             }

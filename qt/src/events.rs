@@ -306,6 +306,8 @@ impl qobject::EnvioCore {
         self.as_mut()
             .set_list_pane_gu(i32::try_from(settings.list_pane_gu).unwrap_or(50));
         self.as_mut()
+            .set_interface_size(i32::try_from(settings.interface_size).unwrap_or(100));
+        self.as_mut()
             .set_images_always(settings.images == envio_core::ImagesDefault::Always);
         self.as_mut().set_default_account(QString::from(
             settings.default_account.as_deref().unwrap_or(""),

@@ -65,6 +65,7 @@
         <file>platform/ut/GridUnit.qml</file>
         <file>platform/ut/PhoneFullscreen.qml</file>
         <file>platform/WindowMode.qml</file>
+        <file>platform/InterfaceSize.qml</file>
         <file>platform/DisplayCorners.qml</file>
         <file>platform/Content.qml</file>
         <file>platform/ut/ContentExport.qml</file>
@@ -82,6 +83,7 @@
         <file>components/AppButton.qml</file>
         <file>components/Chevron.qml</file>
         <file>components/Chip.qml</file>
+        <file>components/SegmentedControl.qml</file>
         <file>components/KeyChip.qml</file>
         <file>components/ShortcutsDialog.qml</file>
         <file>components/StatusChip.qml</file>

@@ -219,6 +219,44 @@ for my $file (@ARGV) {
         }
     }
 
+    # Lengths go through Theme.gu, px or fpx (#523), so the Interface size
+    # reaches them: a bare number in a length binding is refused: font
+    # sizes, widths, heights, spacings (columnSpacing ...), margins,
+    # paddings, offsets, Layout.* sizes, cell sizes, also as an arm of a
+    # ternary (`c ? 14 : 15`) or in a JS object (`width: 40,`). 0 and 1 (a
+    # hairline, and -1 for not set) stay. The one allow-list: the window's
+    # starting size in qml/Main.qml, which must not follow the scale.
+    {
+        my $len = qr/pixelSize|\w*[wW]idth|\w*[hH]eight|\w*[sS]pacing|[xy]|\w*Margin|margins|\w*Padding|padding|\w*Offset|Layout\.\w+/;
+        # Layout.* is only the size-like ones (alignment, fill... are not numbers anyway).
+        while ($code =~ /(?<![\w])($len)[ \t]*:[ \t]*([^;}\n]*)/g) {
+            my ($prop, $val, $off) = ($1, $2, $-[0]);
+            next if $prop =~ /[lL]ineHeight$/;
+            next if $prop =~ /^Layout\./ && $prop !~ /(?:[wW]idth|[hH]eight|[mM]argin|[sS]pacing)$/;
+            
+            my @nums;
+            $val =~ s/\s+$//;
+            # A bare number, ended by the line, a comma (a JS object) or a bracket.
+            if ($val =~ /^(-?\d+(?:\.\d+)?)\s*(?:,|\)|\]|$)/) {
+                @nums = ($1);
+            } elsif ($val =~ /\?/) {
+                # Ternary arms: a number right after ? or :, up to the next : or the end.
+                # Only at the top level: an arm inside a call (theme.gu(w ? 5 : 2)) is already scaled.
+                while ($val =~ /[?:]\s*(-?\d+(?:\.\d+)?)\s*(?=:|$)/g) {
+                    my $before = substr($val, 0, $-[0]);
+                    my $depth = ($before =~ tr/(//) - ($before =~ tr/)//);
+                    push @nums, $1 if $depth <= 0;
+                }
+            }
+            for my $num (@nums) {
+                next if $num == 0 || $num == 1 || $num == -1;   # a hairline, or the -1 of `not set`
+                next if $file =~ m{(?:^|/)qml/Main\.qml$} && $prop =~ /^(?:width|height)$/;
+                print "$file:" . line_of($code, $off) . ": raw length '$prop: $num' (use theme.gu(), px() or fpx())\n";
+                $bad = 1;
+            }
+        }
+    }
+
     # Swipe rows: no SwipeDelegate, leadingActions or trailingActions.
     while ($code =~ /\b(SwipeDelegate|leadingActions|trailingActions)\b/g) {
         print "$file:" . line_of($code, $-[0]) . ": $1 (no swipe actions on rows)\n";

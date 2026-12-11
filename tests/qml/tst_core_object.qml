@@ -144,6 +144,19 @@ TestCase {
         compare(core.darkMode, "system")
     }
 
+    // #523: the real core takes the size, snaps it and echoes it back.
+    function test_the_interface_size_goes_through_the_core() {
+        tryVerify(function () { return core.ready }, 20000)
+        const before = echoes.count
+        core.chooseInterfaceSize(150)
+        tryCompare(core, "interfaceSize", 150, 20000)
+        verify(echoes.count > before)
+        core.chooseInterfaceSize(120)
+        tryCompare(core, "interfaceSize", 115, 20000)
+        core.chooseInterfaceSize(100)
+        tryCompare(core, "interfaceSize", 100, 20000)
+    }
+
     function test_count_text_is_plural_aware() {
         verify(core.countText("selected", 1) !== core.countText("selected", 2))
         compare(core.countText("results", 1), "1 result")

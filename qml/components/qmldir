@@ -5,6 +5,7 @@ AirmailFrame 1.0 AirmailFrame.qml
 AppButton 1.0 AppButton.qml
 Chevron 1.0 Chevron.qml
 Chip 1.0 Chip.qml
+SegmentedControl 1.0 SegmentedControl.qml
 AppDialog 1.0 AppDialog.qml
 Field 1.0 Field.qml
 BusyLine 1.0 BusyLine.qml

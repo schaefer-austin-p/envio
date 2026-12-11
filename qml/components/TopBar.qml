@@ -46,6 +46,10 @@ Rectangle {
         elide: Text.ElideRight
         color: root.theme.heading
         font: root.compact ? root.theme.barTitleCompactFont : root.theme.barTitleFont
+        // A tight bar (big interface size in a narrow window) shrinks the
+        // title down to 75 % before it elides.
+        fontSizeMode: Text.HorizontalFit
+        minimumPixelSize: Math.floor(font.pixelSize * 0.75)
     }
     Row {
         id: actionRow

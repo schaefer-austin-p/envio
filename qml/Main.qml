@@ -19,6 +19,7 @@ ApplicationWindow {
     EnvioCore { id: core }
     // Fullscreen on the phone, hiding the indicator panel (#383).
     WindowMode { id: windowMode; fullscreen: core.fullscreen }
+    InterfaceSize { id: interfaceSize; phoneSession: windowMode.phoneSession; percent: core.interfaceSize }
     RowsModel { id: accountsModel; kind: "accounts" }
     RowsModel { id: foldersModel; kind: "folders" }
     RowsModel { id: messagesModel; kind: "messages" }
@@ -35,6 +36,10 @@ ApplicationWindow {
         darkMode: core.darkMode !== "" ? core.darkMode : "system"
         roundedDisplay: displayCorners.rounded
         windowVisibility: window.visibility
+        // The Interface size (#523): the desktop only; a Lomiri session
+        // scales through Suru's grid unit and stays at 1. The core's value
+        // is 0 until the settings are known.
+        interfaceScale: interfaceSize.scale
     }
     DisplayCorners {
         id: displayCorners
@@ -56,6 +61,7 @@ ApplicationWindow {
         searchResults: searchModel
         receiveShares: true
         fullscreenAvailable: windowMode.available
+        interfaceSizeAvailable: interfaceSize.available
     }
 
     Component.onCompleted: {

@@ -36,6 +36,7 @@ fn settings_round_trip() {
         notify_show_text: true,
         fullscreen: true,
         list_pane_gu: 64,
+        interface_size: 125,
     };
     save_settings(&path, &settings).unwrap();
     assert_eq!(load_settings(&path).unwrap(), settings);
@@ -128,4 +129,26 @@ fn a_file_that_cannot_be_read_is_moved_aside_not_overwritten() {
             .join("keep")
             .exists()
     );
+}
+
+/// QML offers the sizes from one list (`qml/platform/InterfaceSize.qml`);
+/// the store snaps to INTERFACE_SIZES. The two must be the same list.
+#[test]
+fn the_qml_size_list_is_the_stores() {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../qml/platform/InterfaceSize.qml"
+    );
+    let qml = fs::read_to_string(path).unwrap();
+    let line = qml
+        .lines()
+        .find(|l| l.contains("property var sizes:"))
+        .expect("InterfaceSize.qml has a `sizes` list");
+    let list = line
+        .split('[')
+        .nth(1)
+        .and_then(|r| r.split(']').next())
+        .unwrap();
+    let sizes: Vec<u32> = list.split(',').map(|n| n.trim().parse().unwrap()).collect();
+    assert_eq!(sizes, envio_store::INTERFACE_SIZES);
 }

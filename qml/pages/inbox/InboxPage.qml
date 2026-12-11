@@ -163,6 +163,10 @@ Item {
         }
         IconButton {
             objectName: "refreshButton"
+            // The title keeps its room: a narrow bar (a phone-width window
+            // at a big interface size) drops this one, pulling the list
+            // down refreshes too.
+            visible: bar.width >= root.theme.gu(33)
             theme: root.theme
             iconName: "refresh-cw"
             iconRotating: root.refreshing

@@ -126,7 +126,8 @@ Item {
             core.syncDays = 30
             core.allowedSenders = []
             core.accounts.clear()
-            for (const p of [appearance, images, sync, about, settings]) p.visible = false
+            // appearanceDesktop too: its Flickable would take the touches of a page below it.
+            for (const p of [appearance, appearanceDesktop, images, sync, about, settings]) p.visible = false
             for (const s of [toAppearance, toSync, toNotifications, toImages, toAccounts, toAbout]) s.clear()
             core.reset()
         }
