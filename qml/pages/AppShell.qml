@@ -882,15 +882,17 @@ Item {
             // Like Queued: this page, wherever it sits, not whatever is on top.
             onRefused: function(text) {
                 root.dropShare(compose)
-                root.composeDone(page, text)
                 sentToast.show(text)
+                root.composeDone(page, text)
             }
             onAttachStarted: function(count, transfer) { shareIn.expectPick(compose, count, transfer) }
             // Queued arrives late: close this page, not whatever is on top
             // by now. A page below the top closes when it is shown again.
+            // The toast comes first: a page the StackView made is destroyed
+            // by its pop, and the ids of this file go with it (#530).
             onSent: function(text) {
-                root.composeDone(page, text)
                 sentToast.show(text)
+                root.composeDone(page, text)
             }
         }
     }

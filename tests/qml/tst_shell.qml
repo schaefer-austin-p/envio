@@ -149,6 +149,42 @@ Item {
             compare(b.shell.depth, 2)
             b.core.queued(1, "Sent to the Outbox")
             tryVerify(function() { return b.shell.depth === 1 })
+            // The page is gone by now; the toast still says what the core said (#530).
+            compare(findByName(b.shell, "sentToast").text, "Sent to the Outbox")
+            b.shell.destroy()
+        }
+
+        function test_queued_in_the_wide_pane_empties_it_and_toasts() {
+            const b = bootWide(100)
+            b.shell.paneCompose = 4
+            verify(find(b.shell, "composePage") !== null, "no compose in the pane")
+            b.core.queued(4, "Sent to the Outbox")
+            compare(b.shell.paneCompose, 0)
+            compare(findByName(b.shell, "sentToast").text, "Sent to the Outbox")
+            b.shell.destroy()
+        }
+
+        function test_refused_before_filled_toasts_after_the_page_closes() {
+            const b = boot()
+            tryVerify(function() { return b.shell.depth === 1 })
+            b.shell.composeOpened(1)
+            b.core.composeRefused(1, "That message is no longer available")
+            tryVerify(function() { return b.shell.depth === 1 })
+            compare(findByName(b.shell, "sentToast").text, "That message is no longer available")
+            b.shell.destroy()
+        }
+
+        // A compose that is not the first one is made by the StackView
+        // itself, which destroys it once its pop is over (#530).
+        function test_queued_on_a_stack_made_page_still_toasts() {
+            const b = boot()
+            tryVerify(function() { return b.shell.depth === 1 })
+            b.shell.composeOpened(1)
+            b.shell.composeOpened(2)
+            compare(b.shell.depth, 3)
+            b.core.queued(2, "Sent to the Outbox")
+            tryVerify(function() { return b.shell.depth === 2 })
+            compare(findByName(b.shell, "sentToast").text, "Sent to the Outbox")
             b.shell.destroy()
         }
 
