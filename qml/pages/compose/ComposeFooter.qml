@@ -58,7 +58,7 @@ Item {
         objectName: "savedCheck"
         theme: root.theme
         name: "check"
-        size: 14
+        size: theme.px(14)
         color: root.theme.secondary
         visible: root.savedAtMs > 0
         anchors { left: parent.left; leftMargin: root.sideMargin; verticalCenter: marker.verticalCenter }
@@ -71,7 +71,7 @@ Item {
         elide: Text.ElideRight
         color: root.theme.secondary
         font.family: root.theme.fontLabel
-        font.pixelSize: 12
+        font.pixelSize: theme.fpx(12)
         anchors {
             left: check.right; leftMargin: root.theme.gu(0.75)
             right: marker.left; rightMargin: root.theme.gu(1)
@@ -86,6 +86,6 @@ Item {
         text: qsTr("Plain text")
         color: root.theme.secondary
         font.family: root.theme.fontLabel
-        font.pixelSize: 12
+        font.pixelSize: theme.fpx(12)
     }
 }

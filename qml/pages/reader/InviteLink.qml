@@ -8,7 +8,7 @@ AbstractButton {
     id: root
     required property Theme theme
 
-    implicitHeight: Math.max(44, theme.touch)
+    implicitHeight: Math.max(theme.px(44), theme.touch)
     implicitWidth: label.implicitWidth + theme.gu(1)
 
     contentItem: Text {
@@ -18,7 +18,7 @@ AbstractButton {
         verticalAlignment: Text.AlignVCenter
         color: root.theme.link
         font.family: root.theme.fontUi
-        font.pixelSize: 14
+        font.pixelSize: theme.fpx(14)
         font.weight: Font.DemiBold
         font.underline: true
     }

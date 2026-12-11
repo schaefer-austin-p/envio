@@ -39,7 +39,7 @@ Column {
                 elide: Text.ElideMiddle
                 color: root.theme.text
                 font.family: root.theme.fontUi
-                font.pixelSize: 15
+                font.pixelSize: root.theme.fpx(15)
             }
             Text {
                 id: size
@@ -50,7 +50,7 @@ Column {
                 text: chip.modelData.size >= 0 ? FileSize.fileSize(chip.modelData.size) : ""
                 color: root.theme.secondary
                 font.family: root.theme.fontLabel
-                font.pixelSize: 13
+                font.pixelSize: root.theme.fpx(13)
             }
             IconButton {
                 id: remove

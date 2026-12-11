@@ -27,7 +27,7 @@ AbstractButton {
             anchors.right: dot.left
             anchors.rightMargin: root.theme.gu(1)
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 2
+            spacing: root.theme.px(2)
             Text {
                 textFormat: Text.PlainText
                 width: parent.width
@@ -35,7 +35,7 @@ AbstractButton {
                 elide: Text.ElideRight
                 color: root.theme.text
                 font.family: root.theme.fontUi
-                font.pixelSize: 16
+                font.pixelSize: root.theme.fpx(16)
                 font.weight: Font.Medium
             }
             Text {
@@ -46,7 +46,7 @@ AbstractButton {
                 wrapMode: Text.WordWrap
                 color: root.theme.secondary
                 font.family: root.theme.fontUi
-                font.pixelSize: 13
+                font.pixelSize: root.theme.fpx(13)
             }
         }
         Rectangle {
@@ -54,17 +54,17 @@ AbstractButton {
             anchors.right: parent.right
             anchors.rightMargin: root.theme.gu(2)
             anchors.verticalCenter: parent.verticalCenter
-            width: 22
-            height: 22
+            width: root.theme.px(22)
+            height: root.theme.px(22)
             radius: width / 2
             color: "transparent"
-            border.width: 2
+            border.width: root.theme.px(2)
             border.color: root.theme.primary
             Rectangle {
                 visible: root.selected
                 anchors.centerIn: parent
-                width: 10
-                height: 10
+                width: root.theme.px(10)
+                height: root.theme.px(10)
                 radius: width / 2
                 color: root.theme.primary
             }

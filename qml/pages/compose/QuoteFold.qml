@@ -33,7 +33,7 @@ Column {
         wrapMode: Text.Wrap
         color: root.theme.secondary
         font.family: root.theme.fontBody
-        font.pixelSize: root.theme.bodySize - 2
+        font.pixelSize: root.theme.bodySize - root.theme.fpx(2)
         lineHeight: root.theme.bodyLineHeight
     }
     Row {

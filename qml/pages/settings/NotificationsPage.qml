@@ -72,7 +72,7 @@ Item {
                 wrapMode: Text.WordWrap
                 color: root.theme.secondary
                 font.family: root.theme.fontUi
-                font.pixelSize: 13
+                font.pixelSize: root.theme.fpx(13)
             }
 
             Eyebrow { text: qsTr("Notify me about new mail") }
@@ -100,7 +100,7 @@ Item {
                         elide: Text.ElideRight
                         color: root.theme.text
                         font.family: root.theme.fontUi
-                        font.pixelSize: 16
+                        font.pixelSize: root.theme.fpx(16)
                     }
                     Toggle {
                         id: accountToggle
@@ -155,7 +155,7 @@ Item {
                         wrapMode: Text.WordWrap
                         color: root.theme.text
                         font.family: root.theme.fontUi
-                        font.pixelSize: 16
+                        font.pixelSize: root.theme.fpx(16)
                     }
                     Text {
                         objectName: "notifyTextOff"
@@ -166,7 +166,7 @@ Item {
                         wrapMode: Text.WordWrap
                         color: root.theme.secondary
                         font.family: root.theme.fontUi
-                        font.pixelSize: 13
+                        font.pixelSize: root.theme.fpx(13)
                     }
                 }
                 Toggle {
@@ -233,7 +233,7 @@ Item {
                         wrapMode: Text.Wrap
                         color: root.theme.text
                         font.family: root.theme.fontAddress
-                        font.pixelSize: 11
+                        font.pixelSize: root.theme.fpx(11)
                     }
                 }
             }

@@ -33,7 +33,7 @@ Item {
             text: "Envio"
             color: root.theme.heading
             font.family: root.theme.fontTitle
-            font.pixelSize: 24
+            font.pixelSize: root.theme.fpx(24)
             font.weight: Font.DemiBold
         }
         Text {
@@ -42,7 +42,7 @@ Item {
             text: BuildInfo.version
             color: root.theme.text
             font.family: root.theme.fontLabel
-            font.pixelSize: 15
+            font.pixelSize: root.theme.fpx(15)
         }
         // A development build says what it was made from and when (#198);
         // an official release shows only the version.
@@ -61,7 +61,7 @@ Item {
             ].join("\n")
             color: root.theme.secondary
             font.family: root.theme.fontLabel
-            font.pixelSize: 13
+            font.pixelSize: root.theme.fpx(13)
             lineHeight: 1.3
         }
     }

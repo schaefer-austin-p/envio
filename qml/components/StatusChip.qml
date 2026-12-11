@@ -15,7 +15,7 @@ Rectangle {
     property real maxWidth: Infinity
 
     implicitWidth: Math.min(row.implicitWidth + theme.gu(2), maxWidth)
-    implicitHeight: 24
+    implicitHeight: root.theme.px(24)
     width: implicitWidth
     height: implicitHeight
     radius: theme.chipRadius
@@ -24,13 +24,13 @@ Rectangle {
     Row {
         id: row
         anchors.centerIn: parent
-        spacing: 6
+        spacing: root.theme.px(6)
         Icon {
             objectName: "statusChipIcon"
             visible: root.iconName !== ""
             theme: root.theme
             name: root.iconName
-            size: 14
+            size: root.theme.px(14)
             color: root.theme.text
             anchors.verticalCenter: parent.verticalCenter
         }
@@ -40,13 +40,13 @@ Rectangle {
             elide: Text.ElideRight
             maximumLineCount: 1
             width: Math.min(implicitWidth, Math.max(0, root.maxWidth - root.theme.gu(2) - row.spacing
-                                                       - (root.iconName !== "" ? 14 : 0)))
+                                                       - (root.iconName !== "" ? root.theme.px(14) : 0)))
             text: root.text
             font.capitalization: Font.AllUppercase
             color: root.theme.text
             font.family: root.theme.fontLabel
-            font.pixelSize: 11
-            font.letterSpacing: 0.5
+            font.pixelSize: root.theme.fpx(11)
+            font.letterSpacing: root.theme.px(0.5)
             anchors.verticalCenter: parent.verticalCenter
         }
     }

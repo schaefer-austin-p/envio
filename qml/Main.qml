@@ -7,6 +7,8 @@ import "pages"
 
 ApplicationWindow {
     id: window
+    // The starting size only, in plain pixels: a binding to Theme.px would
+    // resize the window whenever the Interface size changes (#523).
     width: 360
     height: 640
     visible: true

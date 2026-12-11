@@ -81,7 +81,7 @@ Item {
                 text: root.label
                 color: root.theme.secondary
                 font.family: root.theme.fontUi
-                font.pixelSize: 14
+                font.pixelSize: root.theme.fpx(14)
             }
             Flow {
                 id: flow
@@ -111,7 +111,7 @@ Item {
                                 elide: Text.ElideRight
                                 color: root.theme.text
                                 font.family: root.theme.fontUi
-                                font.pixelSize: 14
+                                font.pixelSize: root.theme.fpx(14)
                             }
                             Icon {
                                 id: closeIcon
@@ -182,7 +182,7 @@ Item {
                         text: root.trailingText
                         color: trailing.down ? root.theme.text : root.theme.secondary
                         font.family: root.theme.fontLabel
-                        font.pixelSize: 13
+                        font.pixelSize: root.theme.fpx(13)
                     }
                 }
                 onClicked: root.trailingClicked()

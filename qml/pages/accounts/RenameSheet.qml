@@ -37,7 +37,7 @@ Sheet {
             elide: Text.ElideRight
             color: root.theme.secondary
             font.family: root.theme.fontAddress
-            font.pixelSize: 12
+            font.pixelSize: root.theme.fpx(12)
         }
         Field {
             id: field
@@ -56,7 +56,7 @@ Sheet {
             wrapMode: Text.Wrap
             color: root.theme.secondary
             font.family: root.theme.fontUi
-            font.pixelSize: 13
+            font.pixelSize: root.theme.fpx(13)
         }
         Row {
             width: parent.width

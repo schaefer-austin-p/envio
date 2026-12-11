@@ -27,7 +27,7 @@ Item {
         text: qsTr("Subject")
         color: root.theme.secondary
         font.family: root.theme.fontUi
-        font.pixelSize: 14
+        font.pixelSize: root.theme.fpx(14)
         // Tapping the label focuses the input too.
         MouseArea { anchors.fill: parent; onClicked: field.input.forceActiveFocus() }
     }

@@ -25,5 +25,5 @@ Text {
     elide: Text.ElideRight
     color: theme.text
     font.family: theme.fontUi
-    font.pixelSize: 16
+    font.pixelSize: root.theme.fpx(16)
 }

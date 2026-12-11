@@ -31,10 +31,10 @@ Item {
             const ctx = getContext("2d")
             ctx.reset()
             ctx.strokeStyle = stroke
-            ctx.lineWidth = 2
+            ctx.lineWidth = root.theme.px(2)
             ctx.lineCap = "round"
             ctx.beginPath()
-            ctx.arc(width / 2, height / 2, width / 2 - 2, 0, Math.PI * 1.5)
+            ctx.arc(width / 2, height / 2, width / 2 - root.theme.px(2), 0, Math.PI * 1.5)
             ctx.stroke()
         }
         RotationAnimator on rotation {
@@ -56,6 +56,6 @@ Item {
         wrapMode: Text.WordWrap
         color: root.theme.secondary
         font.family: root.theme.fontUi
-        font.pixelSize: 15
+        font.pixelSize: theme.fpx(15)
     }
 }

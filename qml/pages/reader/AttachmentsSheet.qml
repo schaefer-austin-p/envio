@@ -32,7 +32,7 @@ Sheet {
         elide: Text.ElideRight
         color: root.theme.secondary
         font.family: root.theme.fontLabel
-        font.pixelSize: 12
+        font.pixelSize: root.theme.fpx(12)
         bottomPadding: root.theme.gu(1)
     }
     Repeater {
@@ -56,14 +56,14 @@ Sheet {
                 x: root.theme.gu(2.5)
                 y: root.theme.gu(1.5)
                 width: parent.width - root.theme.gu(5)
-                spacing: 2
+                spacing: root.theme.px(2)
                 Text {
                     textFormat: Text.PlainText
                     width: parent.width
                     text: row.modelData.label
                     color: root.theme.text
                     font.family: root.theme.fontUi
-                    font.pixelSize: 16
+                    font.pixelSize: root.theme.fpx(16)
                     font.weight: Font.Medium
                 }
                 Text {
@@ -73,7 +73,7 @@ Sheet {
                     wrapMode: Text.WordWrap
                     color: root.theme.secondary
                     font.family: root.theme.fontUi
-                    font.pixelSize: 13
+                    font.pixelSize: root.theme.fpx(13)
                 }
             }
         }

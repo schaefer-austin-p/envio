@@ -25,5 +25,5 @@ Text {
     visible: text !== ""
     color: theme.secondary
     font.family: theme.fontLabel
-    font.pixelSize: 12
+    font.pixelSize: root.theme.fpx(12)
 }

@@ -36,7 +36,7 @@ Column {
         text: root.label
         color: root.theme.secondary
         font.family: root.theme.fontUi
-        font.pixelSize: 13
+        font.pixelSize: root.theme.fpx(13)
         font.weight: Font.Medium
     }
     Rectangle {
@@ -44,7 +44,7 @@ Column {
         height: root.theme.touch
         radius: root.theme.fieldRadius
         color: root.framed ? root.theme.surface : "transparent"
-        border.width: !root.framed ? 0 : input.activeFocus ? 2 : 1
+        border.width: !root.framed ? 0 : input.activeFocus ? root.theme.px(2) : 1
         border.color: input.activeFocus ? root.theme.primary : root.theme.field
 
         TextField {
@@ -66,7 +66,7 @@ Column {
             selectionColor: root.theme.tintB
             selectedTextColor: root.theme.text
             font.family: root.theme.fontUi
-            font.pixelSize: 16
+            font.pixelSize: root.theme.fpx(16)
             echoMode: root.password ? TextInput.Password : TextInput.Normal
             inputMethodHints: root.password
                 ? root.inputMethodHints | Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase | Qt.ImhSensitiveData

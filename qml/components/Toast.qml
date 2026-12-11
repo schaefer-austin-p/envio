@@ -77,10 +77,10 @@ Rectangle {
         model: 14
         Rectangle {
             required property int index
-            readonly property real grow: (index + 1) * 1.5
+            readonly property real grow: (index + 1) * root.theme.px(1.5)
             z: -1
             x: -grow
-            y: 6 - grow
+            y: root.theme.px(6) - grow
             width: root.width + grow * 2
             height: root.height + grow * 2
             radius: root.theme.airmail ? height / 2 : root.theme.toastRadius + grow
@@ -105,7 +105,7 @@ Rectangle {
             theme: root.theme
             name: "check"
             color: root.theme.toastText
-            size: 16
+            size: theme.px(16)
         }
         Text {
             objectName: "toastText"
@@ -118,7 +118,7 @@ Rectangle {
             elide: Text.ElideRight
             color: root.theme.toastText
             font.family: root.theme.fontUi
-            font.pixelSize: 14
+            font.pixelSize: theme.fpx(14)
         }
     }
     AbstractButton {
@@ -140,7 +140,7 @@ Rectangle {
             verticalAlignment: Text.AlignVCenter
             color: root.theme.toastText
             font.family: root.theme.fontLabel
-            font.pixelSize: 14
+            font.pixelSize: theme.fpx(14)
             font.weight: Font.DemiBold
             font.underline: true
         }

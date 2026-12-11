@@ -35,7 +35,7 @@ Item {
             text: qsTr("Select a message to read it")
             color: root.theme.heading
             font.family: root.theme.fontUi
-            font.pixelSize: 18
+            font.pixelSize: root.theme.fpx(18)
         }
         // The board's line: 14 px text with 4 px (a space) between the text and
         // the chips and between the chips.
@@ -49,7 +49,7 @@ Item {
                 text: root.hintParts[0]
                 color: root.theme.secondary
                 font.family: root.theme.fontBody
-                font.pixelSize: 14
+                font.pixelSize: root.theme.fpx(14)
             }
             Row {
                 objectName: "emptyHintChips"
@@ -65,7 +65,7 @@ Item {
                 text: root.hintParts.slice(1).join("%1")
                 color: root.theme.secondary
                 font.family: root.theme.fontBody
-                font.pixelSize: 14
+                font.pixelSize: root.theme.fpx(14)
             }
         }
     }

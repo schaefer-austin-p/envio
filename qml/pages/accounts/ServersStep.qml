@@ -82,7 +82,7 @@ Item {
                     wrapMode: Text.WordWrap
                     color: root.theme.text
                     font.family: root.theme.fontUi
-                    font.pixelSize: 14
+                    font.pixelSize: root.theme.fpx(14)
                 }
                 Toggle { id: imapStarttls; objectName: "imapStarttls"; theme: root.theme; text: qsTr("IMAP STARTTLS") }
             }
@@ -104,7 +104,7 @@ Item {
                     wrapMode: Text.WordWrap
                     color: root.theme.text
                     font.family: root.theme.fontUi
-                    font.pixelSize: 14
+                    font.pixelSize: root.theme.fpx(14)
                 }
                 Toggle { id: smtpStarttls; objectName: "smtpStarttls"; theme: root.theme; checked: true; text: qsTr("SMTP STARTTLS") }
             }
@@ -121,7 +121,7 @@ Item {
                 wrapMode: Text.WordWrap
                 color: root.theme.accent
                 font.family: root.theme.fontUi
-                font.pixelSize: 14
+                font.pixelSize: root.theme.fpx(14)
             }
         }
     }

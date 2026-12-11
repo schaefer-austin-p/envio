@@ -13,9 +13,9 @@ Rectangle {
     required property Theme theme
     property string text: ""
 
-    readonly property int skirt: 3
+    readonly property real skirt: theme.px(3)
 
-    implicitWidth: Math.max(implicitHeight, label.implicitWidth + 14)
+    implicitWidth: Math.max(implicitHeight, label.implicitWidth + theme.px(14))
     implicitHeight: face.height + skirt
     width: implicitWidth
     height: implicitHeight
@@ -26,7 +26,7 @@ Rectangle {
         id: face
         objectName: "keyFace"
         anchors { left: parent.left; right: parent.right; top: parent.top }
-        height: Math.max(22, label.implicitHeight + 6)
+        height: Math.max(theme.px(22), label.implicitHeight + theme.px(6))
         radius: root.theme.chipRadius
         border.color: root.theme.hairline
         gradient: Gradient {
@@ -52,7 +52,7 @@ Rectangle {
             text: root.text
             color: root.theme.text
             font.family: root.theme.fontLabel
-            font.pixelSize: 12
+            font.pixelSize: root.theme.fpx(12)
         }
     }
 }

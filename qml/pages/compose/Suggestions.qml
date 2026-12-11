@@ -50,7 +50,7 @@ Column {
                     elide: Text.ElideRight
                     color: root.theme.text
                     font.family: root.theme.fontUi
-                    font.pixelSize: 16
+                    font.pixelSize: root.theme.fpx(16)
                 }
                 Text {
                     textFormat: Text.PlainText
@@ -60,7 +60,7 @@ Column {
                     elide: Text.ElideRight
                     color: root.theme.secondary
                     font.family: root.theme.fontAddress
-                    font.pixelSize: 13
+                    font.pixelSize: root.theme.fpx(13)
                 }
                 Text {
                     textFormat: Text.PlainText
@@ -71,7 +71,7 @@ Column {
                         : row.model.lastSeen > 0 ? qsTr("written to %1").arg(when.text) : ""
                     color: root.theme.secondary
                     font.family: root.theme.fontUi
-                    font.pixelSize: 12
+                    font.pixelSize: root.theme.fpx(12)
                     DateText {
                         id: when
                         visible: false

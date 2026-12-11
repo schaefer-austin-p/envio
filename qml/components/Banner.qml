@@ -42,6 +42,6 @@ Rectangle {
         lineHeight: 1.3
         color: root.theme.text
         font.family: root.theme.fontUi
-        font.pixelSize: 14
+        font.pixelSize: root.theme.fpx(14)
     }
 }

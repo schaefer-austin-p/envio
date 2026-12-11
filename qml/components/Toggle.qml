@@ -24,14 +24,14 @@ AbstractButton {
             height: root.theme.gu(3.75)
             radius: height / 2
             color: root.checked ? root.theme.primary : "transparent"
-            border.width: root.checked ? 0 : 1.5
+            border.width: root.checked ? 0 : root.theme.px(1.5)
             border.color: root.theme.field
             Rectangle {
-                width: root.checked ? parent.height - 6 : parent.height - 9
+                width: root.checked ? parent.height - root.theme.px(6) : parent.height - root.theme.px(9)
                 height: width
                 radius: width / 2
                 anchors.verticalCenter: parent.verticalCenter
-                x: root.checked ? parent.width - width - 3 : 4.5
+                x: root.checked ? parent.width - width - root.theme.px(3) : root.theme.px(4.5)
                 color: root.checked ? root.theme.primaryText : root.theme.secondary
             }
         }

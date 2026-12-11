@@ -55,6 +55,7 @@ Item {
             }
             Canvas {
                 id: ring
+                objectName: "pullRing"
                 anchors.fill: parent
                 readonly property color trackColor: root.track
                 readonly property color arcColor: root.busy ? root.theme.primary : root.theme.text
@@ -69,9 +70,9 @@ Item {
                     const ctx = getContext("2d")
                     ctx.reset()
                     if (filled) return
-                    ctx.lineWidth = 2
+                    ctx.lineWidth = root.theme.px(2)
                     ctx.lineCap = "round"
-                    const r = width / 2 - 1.5
+                    const r = width / 2 - root.theme.px(1.5)
                     ctx.strokeStyle = trackColor
                     ctx.beginPath()
                     ctx.arc(width / 2, height / 2, r, 0, Math.PI * 2)
@@ -110,7 +111,7 @@ Item {
             text: root.label
             color: root.armed && !root.busy ? root.theme.text : root.theme.secondary
             font.family: root.theme.fontLabel
-            font.pixelSize: 13
+            font.pixelSize: root.theme.fpx(13)
             font.weight: root.armed && !root.busy ? Font.DemiBold : Font.Normal
         }
     }

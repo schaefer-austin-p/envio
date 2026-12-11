@@ -53,7 +53,7 @@ Column {
                     elide: Text.ElideMiddle
                     color: root.theme.text
                     font.family: root.theme.fontUi
-                    font.pixelSize: 15
+                    font.pixelSize: root.theme.fpx(15)
                     font.weight: Font.Medium
                 }
                 Text {
@@ -61,7 +61,7 @@ Column {
                     text: FileSize.fileSize(file.modelData.size)
                     color: root.theme.secondary
                     font.family: root.theme.fontLabel
-                    font.pixelSize: 12
+                    font.pixelSize: root.theme.fpx(12)
                 }
             }
         }

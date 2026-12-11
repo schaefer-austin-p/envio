@@ -167,6 +167,7 @@ Item {
     Connections {
         target: root.theme
         function onGridUnitChanged() { root.checkWide() }
+        function onInterfaceScaleChanged() { root.checkWide() }
         function onFrameInsetChanged() { root.checkWide() }
     }
     // The compose the pane shows (an id), 0 for none. `core` has no compose
@@ -590,7 +591,7 @@ Item {
             width: pane.visible ? root.listWidth : parent.width - anchors.leftMargin
             clip: pane.visible
             readonly property int enterMs: 150
-            readonly property int enterShift: 24
+            readonly property real enterShift: root.theme.px(24)
 
             pushEnter: Transition {
                 ParallelAnimation {
