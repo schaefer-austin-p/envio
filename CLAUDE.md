@@ -64,12 +64,39 @@ Hosted on Forgejo (code.austinschaefer.com/schaefera/envio), default branch
 - `cargo make click` / `cargo make click-install`: phone build.
 - `cargo make run-desktop`: native x86_64 build and run, on dev data under
   `build/desktop/` (`ENVIO_REAL_DATA=1` for your XDG folders).
+- `cargo make e2e-docker`: the app end-to-end cases (`tools/e2e`, pytest) in
+  the CI image: the real app built with the test hook, under a headless Wayland
+  compositor (weston), against a throwaway Stalwart.
+  `E2E_CASES="send-arrives move-delete"` runs some; `E2E_KEEP=<dir>` keeps
+  logs and screenshots.
 - `cargo make net-it` / `e2e-it`: tests against a throwaway Stalwart named
   `envio-stalwart-<pid>`; `STALWART_NAME=envio-stalwart` gives the fixed name.
   The container is labelled with its owner PID (`envio.owner-*`); `up.sh`
   removes labelled containers of dead owners (same host, PID namespace and
   user) at the next start,
   never unlabelled or hand-named ones.
+
+## Testing tiers
+
+- Light (leaf: docs, QML details, translations): `cargo make ci`, and
+  `cargo make qml-test` for QML.
+- Standard (a feature or fix in trunk code): the light tier, plus
+  `cargo make app-docker` and the full E2E suite, `cargo make e2e-docker`.
+  CI runs the same as its `e2e` job: on a push always; on a PR when
+  `cargo xtask affected` picks a crate, or a file changed under `qt/`,
+  `qml/`, `tools/e2e/`, `crates/envio-net/tests/stalwart/`, or one of
+  `tools/ci/{e2e,stalwart,dind}.sh`, `CMakeLists.txt`, `Makefile.toml`,
+  `.forgejo/workflows/ci.yml`. A failed run uploads its screenshots and logs.
+- A change to a screen or flow the six cases cover (add account, send,
+  Outbox offline, draft kill, reply and forward, move and delete) runs the
+  case first and adds or extends one when it adds a main flow.
+- The cases drive the built app through the test hook (`qt/e2e_hook.cpp`,
+  compiled only with `-DENVIO_E2E_HOOK=ON`, never in a release or click):
+  find an item by `objectName`, click, type, read a property, screenshot.
+  No logic in it. Give an item the `objectName` a case needs instead of
+  teaching the hook to look. Wayland only: no Xvfb, xdotool or xcb.
+  The cases marked `phone` are meant for `E2E_TARGET=phone` (ute2e); that
+  driver is not built, so they skip there.
 
 ## Blast radius
 
@@ -84,4 +111,5 @@ Trunk:
 - Gate configs: `clippy.toml`, `Makefile.toml`.
 
 Leaf: other QML pages, `qml/platform/ut/` details, docs, translations,
-`crates/envio-e2e/` tests.
+`crates/envio-e2e/` tests, `tools/e2e/` (the case harness; its CI job and
+`tools/ci/e2e.sh` stay trunk).

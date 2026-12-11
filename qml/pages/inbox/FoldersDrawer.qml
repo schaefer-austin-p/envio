@@ -261,6 +261,7 @@ Rectangle {
                             onClicked: root.folderRequested(folder.model.id, label.text)
                             FolderLabel {
                                 id: label
+                                objectName: "folderLabel"
                                 x: root.theme.gu(2.5) + folder.model.depth * root.theme.gu(2)
                                 y: root.theme.gu(1.75)
                                 width: parent.width - x - root.theme.gu(8)

@@ -13,6 +13,9 @@
 #include <QUrl>
 
 #include "portal_theme.h"
+#ifdef ENVIO_E2E_HOOK
+#include "e2e_hook.h"
+#endif
 
 namespace {
 
@@ -110,6 +113,9 @@ int main(int argc, char *argv[])
     // sign of the phone session the QML can use (platform/WindowMode.qml).
     engine.rootContext()->setContextProperty(QStringLiteral("lomiriSession"), lomiriGridUnit() > 0);
     engine.load(QUrl(QStringLiteral("qrc:/qml/Main.qml")));
+#ifdef ENVIO_E2E_HOOK
+    envioInstallE2eHook(engine);
+#endif
     if (engine.rootObjects().isEmpty()) {
         return 1;
     }
