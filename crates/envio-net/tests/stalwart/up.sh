@@ -16,7 +16,7 @@
 # through its JMAP API, restart, add the STARTTLS listeners and the test users (alice and bob for envio-net,
 # carol to frank for envio-e2e's sync tests, grace to ivan and peggy for its
 # core tests, judy to olga for its older-mail tests,
-# one per test),
+# one per test, e2e01 to e2e16 for tools/e2e),
 # restart again. The container removes itself after 2 hours, a backstop for
 # runs that never reach their cleanup step.
 set -euo pipefail
@@ -131,12 +131,16 @@ user() {
   printf '"%s":{"@type":"User","name":"%s","domainId":"%s","credentials":{"0":{"@type":"Password","secret":"%s"}}}' \
     "$1" "$1" "$domain" "$2"
 }
+# One account of its own per tools/e2e case (e2e01 to e2e16, secret
+# <name>-secret-1), so a case reads back only its own mail.
+e2e_users=
+for n in $(seq -w 1 16); do e2e_users+=",$(user "e2e$n" "e2e$n-secret-1")"; done
 jmap '{'"$using"',"methodCalls":[
  ["x:MtaInboundThrottle/set",{"accountId":"d333333","update":{"'"$ip_throttle"'":{"rate":{"count":1000,"period":1000}}}},"t"],
  ["x:NetworkListener/set",{"accountId":"d333333","create":{
    "imap":{"name":"imap","bind":{"[::]:143":true},"protocol":"imap","useTls":true,"implicitTls":false},
    "submission":{"name":"submission","bind":{"[::]:587":true},"protocol":"smtp","useTls":true,"implicitTls":false}}},"l"],
- ["x:Account/set",{"accountId":"d333333","create":{'"$(user alice alice-secret-1),$(user bob bob-secret-1),$(user carol carol-secret-1),$(user dave dave-secret-1),$(user erin erin-secret-1),$(user frank frank-secret-1),$(user grace grace-secret-1),$(user heidi heidi-secret-1),$(user ivan pässwort-ivan-1),$(user judy judy-secret-1),$(user karl karl-secret-1),$(user liam liam-secret-1),$(user mona mona-secret-1),$(user nina nina-secret-1),$(user olga olga-secret-1),$(user peggy peggy-secret-1)"'}},"a"]]}'
+ ["x:Account/set",{"accountId":"d333333","create":{'"$(user alice alice-secret-1),$(user bob bob-secret-1),$(user carol carol-secret-1),$(user dave dave-secret-1),$(user erin erin-secret-1),$(user frank frank-secret-1),$(user grace grace-secret-1),$(user heidi heidi-secret-1),$(user ivan pässwort-ivan-1),$(user judy judy-secret-1),$(user karl karl-secret-1),$(user liam liam-secret-1),$(user mona mona-secret-1),$(user nina nina-secret-1),$(user olga olga-secret-1),$(user peggy peggy-secret-1)$e2e_users"'}},"a"]]}'
 restart
 wait_ports
 log "ready"
