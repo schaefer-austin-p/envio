@@ -44,7 +44,7 @@ Sheet {
                 textFormat: Text.PlainText
                 color: root.theme.secondary
                 font.family: root.theme.fontAddress
-                font.pixelSize: 13
+                font.pixelSize: root.theme.fpx(13)
             }
             Text {
                 objectName: "linkUserinfo"
@@ -57,7 +57,7 @@ Sheet {
                 font.strikeout: true
                 color: root.theme.accent
                 font.family: root.theme.fontAddress
-                font.pixelSize: 13
+                font.pixelSize: root.theme.fpx(13)
             }
             Text {
                 objectName: "linkHost"
@@ -67,7 +67,7 @@ Sheet {
                 textFormat: Text.PlainText
                 color: root.theme.text
                 font.family: root.theme.fontAddress
-                font.pixelSize: 13
+                font.pixelSize: root.theme.fpx(13)
                 font.bold: true
             }
             Text {
@@ -78,7 +78,7 @@ Sheet {
                 width: Math.min(implicitWidth, parent.width)
                 color: root.theme.secondary
                 font.family: root.theme.fontAddress
-                font.pixelSize: 13
+                font.pixelSize: root.theme.fpx(13)
             }
         }
         Text {
@@ -91,7 +91,7 @@ Sheet {
             wrapMode: Text.Wrap
             color: root.theme.secondary
             font.family: root.theme.fontUi
-            font.pixelSize: 13
+            font.pixelSize: root.theme.fpx(13)
         }
         Text {
             objectName: "linkWarning"
@@ -102,7 +102,7 @@ Sheet {
             wrapMode: Text.Wrap
             color: root.theme.accent
             font.family: root.theme.fontUi
-            font.pixelSize: 14
+            font.pixelSize: root.theme.fpx(14)
         }
         AppButton {
             objectName: "linkOpen"

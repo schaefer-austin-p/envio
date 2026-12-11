@@ -23,7 +23,7 @@ Item {
         Rectangle {
             objectName: "waitBar"
             width: parent.width
-            height: 3
+            height: root.theme.px(3)
             radius: height / 2
             color: root.theme.hairline
             clip: true
@@ -49,7 +49,7 @@ Item {
             wrapMode: Text.WordWrap
             color: root.theme.heading
             font.family: root.theme.fontTitle
-            font.pixelSize: 18
+            font.pixelSize: root.theme.fpx(18)
             font.weight: Font.DemiBold
             lineHeight: 1.2
         }
@@ -61,13 +61,13 @@ Item {
             wrapMode: Text.WordWrap
             color: root.theme.text
             font.family: root.theme.fontUi
-            font.pixelSize: 15
+            font.pixelSize: root.theme.fpx(15)
             lineHeight: 1.3
         }
         AbstractButton {
             id: again
             objectName: "openBrowserAgain"
-            height: Math.max(44, root.theme.touch)
+            height: Math.max(root.theme.px(44), root.theme.touch)
             implicitWidth: row.implicitWidth
             enabled: root.session.url !== ""
             opacity: enabled ? 1 : 0.45
@@ -80,14 +80,14 @@ Item {
                     text: qsTr("Open the browser again")
                     color: root.theme.primary
                     font.family: root.theme.fontUi
-                    font.pixelSize: 15
+                    font.pixelSize: root.theme.fpx(15)
                     font.weight: Font.DemiBold
                 }
                 Icon {
                     anchors.verticalCenter: parent.verticalCenter
                     theme: root.theme
                     name: "external"
-                    size: 18
+                    size: root.theme.px(18)
                     color: root.theme.primary
                 }
             }
@@ -101,7 +101,7 @@ Item {
             wrapMode: Text.WordWrap
             color: root.theme.secondary
             font.family: root.theme.fontUi
-            font.pixelSize: 13
+            font.pixelSize: root.theme.fpx(13)
             lineHeight: 1.3
         }
     }

@@ -83,7 +83,7 @@ Item {
                     wrapMode: Text.WordWrap
                     color: root.theme.text
                     font.family: root.theme.fontUi
-                    font.pixelSize: 14
+                    font.pixelSize: root.theme.fpx(14)
                     lineHeight: 1.3
                 }
             }
@@ -96,7 +96,7 @@ Item {
                 wrapMode: Text.WordWrap
                 color: root.theme.secondary
                 font.family: root.theme.fontUi
-                font.pixelSize: 14
+                font.pixelSize: root.theme.fpx(14)
                 lineHeight: 1.3
             }
             AppButton {
@@ -123,7 +123,7 @@ Item {
                     wrapMode: Text.WordWrap
                     color: root.theme.text
                     font.family: root.theme.fontUi
-                    font.pixelSize: 14
+                    font.pixelSize: root.theme.fpx(14)
                     lineHeight: 1.4
                 }
                 // A text link on purpose: the hint is one contextual line, not a
@@ -142,14 +142,14 @@ Item {
                             text: qsTr("Create an app password")
                             color: root.theme.primary
                             font.family: root.theme.fontUi
-                            font.pixelSize: 15
+                            font.pixelSize: root.theme.fpx(15)
                             font.weight: Font.DemiBold
                             anchors.verticalCenter: parent.verticalCenter
                         }
                         Icon {
                             theme: root.theme
                             name: "external"
-                            size: 18
+                            size: root.theme.px(18)
                             color: root.theme.primary
                             anchors.verticalCenter: parent.verticalCenter
                         }
@@ -222,7 +222,7 @@ Item {
                     id: lock
                     theme: root.theme
                     name: "lock"
-                    size: 20
+                    size: root.theme.px(20)
                     color: root.theme.text
                     x: root.theme.gu(1.75)
                     y: root.theme.gu(1.5)
@@ -237,7 +237,7 @@ Item {
                     wrapMode: Text.WordWrap
                     color: root.theme.text
                     font.family: root.theme.fontUi
-                    font.pixelSize: 14
+                    font.pixelSize: root.theme.fpx(14)
                     lineHeight: 1.3
                 }
             }
@@ -250,7 +250,7 @@ Item {
                 wrapMode: Text.WordWrap
                 color: root.theme.accent
                 font.family: root.theme.fontUi
-                font.pixelSize: 14
+                font.pixelSize: root.theme.fpx(14)
             }
         }
     }

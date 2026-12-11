@@ -93,7 +93,7 @@ QC.Popup {
             Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: root.theme.gu(5)
-                height: 4
+                height: root.theme.px(4)
                 radius: height / 2
                 color: root.theme.field
             }
@@ -106,7 +106,7 @@ QC.Popup {
                 elide: Text.ElideRight
                 color: root.theme.heading
                 font.family: root.theme.fontTitle
-                font.pixelSize: 18
+                font.pixelSize: root.theme.fpx(18)
                 font.weight: Font.DemiBold
             }
             Column { id: body; width: parent.width }

@@ -76,7 +76,7 @@ Item {
         text: qsTr("Nothing waiting to send.")
         color: root.theme.secondary
         font.family: root.theme.fontUi
-        font.pixelSize: 15
+        font.pixelSize: root.theme.fpx(15)
     }
 
     AppDialog {

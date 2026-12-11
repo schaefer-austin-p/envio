@@ -123,7 +123,7 @@ Rectangle {
                 text: n
                 color: root.theme.accent
                 font.family: root.theme.fontLabel
-                font.pixelSize: 13
+                font.pixelSize: root.theme.fpx(13)
                 font.weight: Font.DemiBold
             }
 
@@ -142,7 +142,7 @@ Rectangle {
                     text: qsTr("Unified inbox")
                     color: root.theme.text
                     font.family: root.theme.fontUi
-                    font.pixelSize: 16
+                    font.pixelSize: root.theme.fpx(16)
                 }
                 CountText {
                     n: root.unreadTotal
@@ -166,7 +166,7 @@ Rectangle {
                         text: qsTr("Outbox")
                         color: root.theme.text
                         font.family: root.theme.fontUi
-                        font.pixelSize: 16
+                        font.pixelSize: root.theme.fpx(16)
                     }
                     Text {
                         textFormat: Text.PlainText
@@ -174,8 +174,8 @@ Rectangle {
                         text: qsTr("waiting to send")
                         color: root.theme.secondary
                         font.family: root.theme.fontUi
-                        font.pixelSize: 12
-                        topPadding: 3
+                        font.pixelSize: root.theme.fpx(12)
+                        topPadding: root.theme.px(3)
                     }
                 }
                 CountText {
@@ -242,7 +242,7 @@ Rectangle {
                             elide: Text.ElideRight
                             color: root.theme.heading
                             font.family: root.theme.fontUi
-                            font.pixelSize: 16
+                            font.pixelSize: root.theme.fpx(16)
                             font.weight: Font.Medium
                         }
                     }

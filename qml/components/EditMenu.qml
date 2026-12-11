@@ -86,7 +86,7 @@ Menu {
                 elide: Text.ElideRight
                 color: row.tint
                 font.family: root.theme.fontUi
-                font.pixelSize: 16
+                font.pixelSize: root.theme.fpx(16)
             }
         }
     }

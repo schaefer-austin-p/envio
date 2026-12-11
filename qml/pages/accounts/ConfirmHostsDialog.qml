@@ -28,7 +28,7 @@ AppDialog {
         text: qsTr("IMAP: %1, port %2").arg(root.imapHost).arg(root.imapPort)
         color: root.theme.heading
         font.family: root.theme.fontAddress
-        font.pixelSize: 14
+        font.pixelSize: root.theme.fpx(14)
         wrapMode: Text.WrapAnywhere
     }
     Text {
@@ -38,7 +38,7 @@ AppDialog {
         text: qsTr("SMTP: %1, port %2").arg(root.smtpHost).arg(root.smtpPort)
         color: root.theme.heading
         font.family: root.theme.fontAddress
-        font.pixelSize: 14
+        font.pixelSize: root.theme.fpx(14)
         wrapMode: Text.WrapAnywhere
     }
 }

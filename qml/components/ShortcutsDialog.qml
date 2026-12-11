@@ -16,17 +16,17 @@ AppDialog {
     leftPadding: theme.gu(2.75)
     rightPadding: theme.gu(2.75)
     topPadding: theme.gu(2.25)
-    bottomPadding: 10
+    bottomPadding: theme.px(10)
     // The title is 16 px, 6 px above the first row; the rows touch (their
     // own padding spaces them) and 12 px (6 here, 6 in the spacer) lie
     // above Close, a 40 px button with 20 px sides, 14 px mono, in Carbon.
-    titleSize: 16
+    titleSize: theme.fpx(16)
     titleWeight: Font.DemiBold
     contentSpacing: theme.gu(0.75)
     extraSpacing: 0
-    actionHeight: theme.airmail ? theme.controlHeight : 40
-    actionPadding: theme.airmail ? theme.gu(2) : 20
-    actionFont: Qt.font({ "family": theme.fontLabel, "pixelSize": 14, "weight": theme.controlFont.weight })
+    actionHeight: theme.airmail ? theme.controlHeight : theme.px(40)
+    actionPadding: theme.airmail ? theme.gu(2) : theme.px(20)
+    actionFont: Qt.font({ "family": theme.fontLabel, "pixelSize": theme.fpx(14), "weight": theme.controlFont.weight })
 
     // The board's card: the surface colour (white in Carbon light), a
     // field-coloured border and the card radius (8 px in Carbon, 10 in Airmail).
@@ -71,7 +71,7 @@ AppDialog {
                 wrapMode: Text.Wrap
                 color: root.theme.text
                 font.family: root.theme.fontUi
-                font.pixelSize: 15
+                font.pixelSize: theme.fpx(15)
             }
             Row {
                 id: chips

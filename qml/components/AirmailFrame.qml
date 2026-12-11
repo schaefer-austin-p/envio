@@ -103,7 +103,7 @@ Item {
             // 135 degrees: the stripes run along x + y = const, 14 px wide
             // measured across, in the order red, paper, blue, paper.
             const colours = [red, paper, blue, paper]
-            const step = 14 * Math.SQRT2
+            const step = root.theme.px(14) * Math.SQRT2
             for (let k = 0; k * step < width + height; ++k) {
                 const s0 = k * step, s1 = s0 + step
                 ctx.fillStyle = colours[k % 4]

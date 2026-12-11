@@ -547,7 +547,7 @@ Item {
             wrapMode: Text.WordWrap
             color: root.theme.text
             font.family: root.theme.fontUi
-            font.pixelSize: 16
+            font.pixelSize: root.theme.fpx(16)
         }
         AppButton {
             objectName: "retry"

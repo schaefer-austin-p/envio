@@ -215,7 +215,7 @@ Item {
             wrapMode: Text.WordWrap
             color: root.theme.secondary
             font.family: root.theme.fontUi
-            font.pixelSize: 13
+            font.pixelSize: root.theme.fpx(13)
         }
     }
 

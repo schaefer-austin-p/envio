@@ -37,7 +37,7 @@ Item {
                 text: qsTr("Save draft")
                 color: root.theme.text
                 font.family: root.theme.fontUi
-                font.pixelSize: 16
+                font.pixelSize: root.theme.fpx(16)
                 font.weight: Font.Medium
             }
         }
@@ -56,7 +56,7 @@ Item {
                 text: qsTr("Discard draft")
                 color: root.theme.accent
                 font.family: root.theme.fontUi
-                font.pixelSize: 16
+                font.pixelSize: root.theme.fpx(16)
                 font.weight: Font.Medium
             }
         }

@@ -19,7 +19,7 @@ QC.Popup {
     // Looks a dialog may set for itself: title size and weight, the space
     // between the title, the content and the action, the content's own
     // spacing, and the action button's height, side padding and font.
-    property real titleSize: 18
+    property real titleSize: theme.fpx(18)
     property int titleWeight: Font.DemiBold
     property real contentSpacing: theme.gu(1.75)
     property real extraSpacing: theme.gu(1)
@@ -100,7 +100,7 @@ QC.Popup {
             wrapMode: Text.Wrap
             color: root.theme.text
             font.family: root.theme.fontUi
-            font.pixelSize: 15
+            font.pixelSize: theme.fpx(15)
             lineHeight: 1.3
         }
         Column { id: extra; width: parent.width; spacing: root.extraSpacing }

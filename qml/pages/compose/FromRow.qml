@@ -59,7 +59,7 @@ Item {
                 text: qsTr("From")
                 color: root.theme.secondary
                 font.family: root.theme.fontUi
-                font.pixelSize: 14
+                font.pixelSize: root.theme.fpx(14)
             }
             Text {
                 textFormat: Text.PlainText
@@ -71,7 +71,7 @@ Item {
                 elide: Text.ElideRight
                 color: root.theme.text
                 font.family: root.theme.fontUi
-                font.pixelSize: 16
+                font.pixelSize: root.theme.fpx(16)
             }
         }
     }
@@ -103,7 +103,7 @@ Item {
                         elide: Text.ElideRight
                         color: root.theme.text
                         font.family: root.theme.fontUi
-                        font.pixelSize: 16
+                        font.pixelSize: root.theme.fpx(16)
                     }
                     Text {
                         textFormat: Text.PlainText
@@ -112,7 +112,7 @@ Item {
                         elide: Text.ElideRight
                         color: root.theme.secondary
                         font.family: root.theme.fontLabel
-                        font.pixelSize: 13
+                        font.pixelSize: root.theme.fpx(13)
                     }
                 }
             }

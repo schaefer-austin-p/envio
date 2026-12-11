@@ -8,6 +8,7 @@ TestCase {
     Theme { id: theme }
 
     function init() {
+        theme.interfaceScale = 1
         theme.name = "carbon"
         theme.darkMode = "system"
     }
@@ -194,5 +195,39 @@ TestCase {
             verify(Math.abs(lum(theme.hover) - lum(theme.ground)) < Math.abs(lum(theme.selected) - lum(theme.ground)),
                    tag + ": hover is not closer to ground than selected")
         }
+    }
+
+    // #523: every length goes through px/gu/fpx, so interfaceScale rescales
+    // the whole UI; at 1 the sizes are today's.
+    function test_interface_scale_one_keeps_todays_sizes() {
+        compare(theme.px(10), 10)
+        compare(theme.fpx(15), 15)
+        compare(theme.gu(3), Math.round(3 * theme.gridUnit))
+        compare(theme.touch, Math.max(44, theme.gu(6)))
+        compare(theme.bodySize, 16)
+        compare(theme.checkRadius, 4)
+        compare(theme.stampWidth, 40)
+        compare(theme.stampHeight, 48)
+        theme.name = "airmail"
+        compare(theme.frameInset, 10)
+        compare(theme.fieldRadius, 10)
+        compare(theme.eyebrowSize, 12)
+    }
+
+    function test_interface_scale_grows_every_size() {
+        theme.interfaceScale = 1.5
+        compare(theme.px(10), 15)
+        compare(theme.fpx(15), 23)
+        compare(theme.fpx(11), 17)
+        compare(theme.gu(4), Math.round(4 * theme.gridUnit * 1.5))
+        compare(theme.touch, Math.max(66, theme.gu(6)))
+        compare(theme.bodySize, 24)
+        compare(theme.stampWidth, 60)
+        compare(theme.checkRadius, 6)
+        theme.name = "airmail"
+        compare(theme.frameInset, 15)
+        compare(theme.barTitleFont.pixelSize, 39)
+        theme.interfaceScale = 1
+        compare(theme.barTitleFont.pixelSize, 26)
     }
 }

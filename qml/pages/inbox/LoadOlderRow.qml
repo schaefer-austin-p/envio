@@ -31,7 +31,7 @@ Item {
             verticalAlignment: Text.AlignVCenter
             color: root.theme.primary
             font.family: root.theme.fontUi
-            font.pixelSize: 16
+            font.pixelSize: theme.fpx(16)
             font.weight: Font.Medium
         }
     }
@@ -51,6 +51,6 @@ Item {
         text: qsTr("No older messages")
         color: root.theme.secondary
         font.family: root.theme.fontUi
-        font.pixelSize: 15
+        font.pixelSize: theme.fpx(15)
     }
 }

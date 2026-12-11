@@ -28,7 +28,7 @@ AppDialog {
         text: qsTr("SHA-256")
         color: root.theme.secondary
         font.family: root.theme.fontUi
-        font.pixelSize: 13
+        font.pixelSize: root.theme.fpx(13)
     }
     Text {
         textFormat: Text.PlainText
@@ -38,7 +38,7 @@ AppDialog {
         wrapMode: Text.WrapAnywhere
         color: root.theme.heading
         font.family: root.theme.fontAddress
-        font.pixelSize: 13
+        font.pixelSize: root.theme.fpx(13)
         lineHeight: 1.3
     }
 }

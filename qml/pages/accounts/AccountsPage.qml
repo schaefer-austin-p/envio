@@ -68,7 +68,7 @@ Item {
                 x: root.theme.gu(2.5)
                 y: root.theme.gu(1.75)
                 width: parent.width - root.theme.gu(5)
-                spacing: 2
+                spacing: root.theme.px(2)
                 Text {
                     textFormat: Text.PlainText
                     objectName: "accountLabel"
@@ -77,7 +77,7 @@ Item {
                     elide: Text.ElideRight
                     color: root.theme.heading
                     font.family: root.theme.fontUi
-                    font.pixelSize: 16
+                    font.pixelSize: root.theme.fpx(16)
                     font.weight: Font.Medium
                 }
                 Text {
@@ -87,7 +87,7 @@ Item {
                     elide: Text.ElideRight
                     color: root.theme.text
                     font.family: root.theme.fontUi
-                    font.pixelSize: 14
+                    font.pixelSize: root.theme.fpx(14)
                 }
                 Text {
                     textFormat: Text.PlainText
@@ -97,7 +97,7 @@ Item {
                     wrapMode: Text.Wrap
                     color: row.model.state === "ok" ? root.theme.secondary : root.theme.accent
                     font.family: root.theme.fontUi
-                    font.pixelSize: 13
+                    font.pixelSize: root.theme.fpx(13)
                 }
                 // A certificate the server presented that does not match:
                 // look at it, then trust it or not (the dialog's primary
@@ -149,7 +149,7 @@ Item {
                 text: qsTr("Update sign-in")
                 color: root.theme.accent
                 font.family: root.theme.fontUi
-                font.pixelSize: 16
+                font.pixelSize: root.theme.fpx(16)
                 font.weight: Font.Medium
             }
         }
@@ -173,7 +173,7 @@ Item {
                 text: qsTr("Sign in again")
                 color: root.theme.accent
                 font.family: root.theme.fontUi
-                font.pixelSize: 16
+                font.pixelSize: root.theme.fpx(16)
                 font.weight: Font.Medium
             }
         }
@@ -195,7 +195,7 @@ Item {
                 text: qsTr("Rename")
                 color: root.theme.text
                 font.family: root.theme.fontUi
-                font.pixelSize: 16
+                font.pixelSize: root.theme.fpx(16)
             }
         }
         ListRow {
@@ -215,7 +215,7 @@ Item {
                 text: qsTr("Update password")
                 color: root.theme.text
                 font.family: root.theme.fontUi
-                font.pixelSize: 16
+                font.pixelSize: root.theme.fpx(16)
             }
         }
         ListRow {
@@ -236,7 +236,7 @@ Item {
                 text: qsTr("Remove")
                 color: root.theme.accent
                 font.family: root.theme.fontUi
-                font.pixelSize: 16
+                font.pixelSize: root.theme.fpx(16)
             }
         }
     }

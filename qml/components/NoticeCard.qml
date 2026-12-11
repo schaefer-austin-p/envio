@@ -21,7 +21,7 @@ Rectangle {
         id: icon
         theme: root.theme
         name: root.kind === "warning" ? "warning" : "info"
-        size: 20
+        size: root.theme.px(20)
         color: root.kind === "warning" ? root.theme.accent : root.theme.text
         x: root.theme.gu(1.75)
         y: root.theme.gu(1.5)
@@ -31,7 +31,7 @@ Rectangle {
         x: icon.x + icon.width + root.theme.gu(1.25)
         y: root.theme.gu(1.5)
         width: root.width - x - root.theme.gu(1.75)
-        spacing: 4
+        spacing: root.theme.px(4)
         Text {
             textFormat: Text.PlainText
             objectName: "noticeTitle"
@@ -41,7 +41,7 @@ Rectangle {
             wrapMode: Text.WordWrap
             color: root.theme.text
             font.family: root.theme.fontUi
-            font.pixelSize: 14
+            font.pixelSize: root.theme.fpx(14)
             font.weight: Font.DemiBold
             lineHeight: 1.2
         }
@@ -54,7 +54,7 @@ Rectangle {
             wrapMode: Text.WordWrap
             color: root.theme.text
             font.family: root.theme.fontUi
-            font.pixelSize: 14
+            font.pixelSize: root.theme.fpx(14)
             lineHeight: 1.3
         }
     }

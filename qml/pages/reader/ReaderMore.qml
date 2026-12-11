@@ -49,7 +49,7 @@ Sheet {
                 text: row.modelData.label
                 color: root.theme.text
                 font.family: root.theme.fontUi
-                font.pixelSize: 16
+                font.pixelSize: root.theme.fpx(16)
                 font.weight: Font.Medium
             }
         }

@@ -87,7 +87,7 @@ Item {
             elide: Text.ElideRight
             color: root.theme.heading
             font.family: root.theme.fontUi
-            font.pixelSize: 16
+            font.pixelSize: root.theme.fpx(16)
             font.weight: Font.Medium
         }
         // How the last attempt ended, else why the page is here.
@@ -108,7 +108,7 @@ Item {
             wrapMode: Text.WordWrap
             color: root.theme.text
             font.family: root.theme.fontUi
-            font.pixelSize: 15
+            font.pixelSize: root.theme.fpx(15)
             lineHeight: 1.3
         }
         Rectangle {
@@ -124,7 +124,7 @@ Item {
                 id: lock
                 theme: root.theme
                 name: "lock"
-                size: 20
+                size: root.theme.px(20)
                 color: root.theme.text
                 x: root.theme.gu(1.75)
                 y: root.theme.gu(1.5)
@@ -139,7 +139,7 @@ Item {
                 wrapMode: Text.WordWrap
                 color: root.theme.text
                 font.family: root.theme.fontUi
-                font.pixelSize: 14
+                font.pixelSize: root.theme.fpx(14)
                 lineHeight: 1.3
             }
         }

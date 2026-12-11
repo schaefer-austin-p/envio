@@ -45,7 +45,7 @@ Item {
             widest = Math.max(widest, labelFont.advanceWidth(t))
         return theme.gu(2) + Math.ceil(widest) + theme.gu(1)
     }
-    FontMetrics { id: labelFont; font.family: root.theme.fontUi; font.pixelSize: 14 }
+    FontMetrics { id: labelFont; font.family: root.theme.fontUi; font.pixelSize: root.theme.fpx(14) }
 
     // The message was queued: the Outbox has it. The text is core's, for a
     // toast.

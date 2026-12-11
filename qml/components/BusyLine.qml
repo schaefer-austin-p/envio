@@ -56,6 +56,6 @@ Item {
         wrapMode: Text.WordWrap
         color: root.theme.secondary
         font.family: root.theme.fontUi
-        font.pixelSize: 15
+        font.pixelSize: theme.fpx(15)
     }
 }

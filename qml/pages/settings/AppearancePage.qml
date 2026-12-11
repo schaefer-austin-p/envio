@@ -89,7 +89,7 @@ Item {
                             text: card.text
                             color: card.preview.text
                             font.family: root.theme.fontUi
-                            font.pixelSize: 15
+                            font.pixelSize: root.theme.fpx(15)
                             font.weight: Font.Medium
                         }
                     }
@@ -145,7 +145,7 @@ Item {
                     wrapMode: Text.WordWrap
                     color: root.theme.text
                     font.family: root.theme.fontUi
-                    font.pixelSize: 16
+                    font.pixelSize: root.theme.fpx(16)
                 }
                 Text {
                     textFormat: Text.PlainText
@@ -154,7 +154,7 @@ Item {
                     wrapMode: Text.WordWrap
                     color: root.theme.secondary
                     font.family: root.theme.fontUi
-                    font.pixelSize: 13
+                    font.pixelSize: root.theme.fpx(13)
                 }
             }
             Toggle {

@@ -45,8 +45,8 @@ QC.Popup {
     closePolicy: QC.Popup.CloseOnEscape | QC.Popup.CloseOnPressOutside
     QC.Overlay.modal: Item {}
     width: theme.gu(30)
-    topPadding: 6
-    bottomPadding: 6
+    topPadding: root.theme.px(6)
+    bottomPadding: root.theme.px(6)
     leftPadding: 0
     rightPadding: 0
 
@@ -57,10 +57,10 @@ QC.Popup {
             model: 6
             Rectangle {
                 required property int index
-                x: -index * 2
-                y: 6 - index * 2
-                width: parent.width + index * 4
-                height: parent.height + index * 4
+                x: -index * root.theme.px(2)
+                y: root.theme.px(6) - index * root.theme.px(2)
+                width: parent.width + index * root.theme.px(4)
+                height: parent.height + index * root.theme.px(4)
                 radius: root.theme.fieldRadius
                 color: root.theme.dark ? Qt.rgba(0, 0, 0, 0.08) : Qt.rgba(30 / 255, 42 / 255, 56 / 255, 0.035)
             }
@@ -84,39 +84,39 @@ QC.Popup {
         signal activated()
         objectName: "menu-" + name
         width: parent ? parent.width : 0
-        height: 40
+        height: root.theme.px(40)
         Rectangle {
-            anchors { fill: parent; leftMargin: 4; rightMargin: 4 }
+            anchors { fill: parent; leftMargin: root.theme.px(4); rightMargin: root.theme.px(4) }
             radius: root.theme.chipRadius
             color: area.containsMouse ? root.theme.hover : "transparent"
         }
         Icon {
             id: glyph
-            x: 14
+            x: root.theme.px(14)
             anchors.verticalCenter: parent.verticalCenter
             theme: root.theme
             name: entry.icon
-            size: 18
+            size: root.theme.px(18)
             color: entry.danger ? root.theme.accent : root.theme.text
         }
         Text {
             objectName: "label"
             textFormat: Text.PlainText
-            anchors { left: glyph.right; leftMargin: 12; right: key.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
+            anchors { left: glyph.right; leftMargin: root.theme.px(12); right: key.left; rightMargin: root.theme.px(8); verticalCenter: parent.verticalCenter }
             text: entry.label
             elide: Text.ElideRight
             color: entry.danger ? root.theme.accent : root.theme.text
             font.family: root.theme.fontUi
-            font.pixelSize: 14
+            font.pixelSize: root.theme.fpx(14)
         }
         Text {
             id: key
             textFormat: Text.PlainText
-            anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
+            anchors { right: parent.right; rightMargin: root.theme.px(14); verticalCenter: parent.verticalCenter }
             text: entry.hint
             color: root.theme.secondary
             font.family: root.theme.fontLabel
-            font.pixelSize: 11
+            font.pixelSize: root.theme.fpx(11)
         }
         MouseArea {
             id: area
@@ -148,8 +148,8 @@ QC.Popup {
         }
         Item {
             width: parent.width
-            height: 9
-            Rectangle { y: 4; width: parent.width; height: 1; color: root.theme.hairline }
+            height: root.theme.px(9)
+            Rectangle { y: root.theme.px(4); width: parent.width; height: 1; color: root.theme.hairline }
         }
         Entry {
             name: "delete"; icon: "trash-2"; label: qsTr("Delete"); hint: qsTr("Del"); danger: true

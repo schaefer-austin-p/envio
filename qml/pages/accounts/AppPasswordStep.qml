@@ -76,7 +76,7 @@ Item {
                 wrapMode: Text.WordWrap
                 color: root.theme.text
                 font.family: root.theme.fontUi
-                font.pixelSize: 15
+                font.pixelSize: root.theme.fpx(15)
                 lineHeight: 1.3
             }
             Text {
@@ -87,7 +87,7 @@ Item {
                 wrapMode: Text.WordWrap
                 color: root.theme.secondary
                 font.family: root.theme.fontUi
-                font.pixelSize: 14
+                font.pixelSize: root.theme.fpx(14)
                 lineHeight: 1.3
             }
             AppButton {
@@ -123,7 +123,7 @@ Item {
                 wrapMode: Text.WordWrap
                 color: root.theme.accent
                 font.family: root.theme.fontUi
-                font.pixelSize: 14
+                font.pixelSize: root.theme.fpx(14)
             }
         }
     }

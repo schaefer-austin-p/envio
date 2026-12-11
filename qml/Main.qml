@@ -7,8 +7,8 @@ import "pages"
 
 ApplicationWindow {
     id: window
-    width: 360
-    height: 640
+    width: appTheme.px(360)
+    height: appTheme.px(640)
     visible: true
     visibility: windowMode.visibility
     title: "Envio"

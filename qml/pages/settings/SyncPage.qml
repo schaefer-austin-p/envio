@@ -37,7 +37,7 @@ Item {
                 text: qsTr("Keep mail on this phone for")
                 color: root.theme.heading
                 font.family: root.theme.fontUi
-                font.pixelSize: 16
+                font.pixelSize: root.theme.fpx(16)
                 font.weight: Font.Medium
             }
             Repeater {
@@ -73,7 +73,7 @@ Item {
                         elide: Text.ElideRight
                         color: root.theme.heading
                         font.family: root.theme.fontUi
-                        font.pixelSize: 16
+                        font.pixelSize: root.theme.fpx(16)
                         font.weight: Font.Medium
                     }
                     RadioRow {

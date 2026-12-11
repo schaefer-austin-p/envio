@@ -53,9 +53,9 @@ ListRow {
         objectName: "focusOutline"
         parent: root
         // Inset: off the pane edge and divider, and clear of the 3 px open bar.
-        anchors { fill: parent; leftMargin: 4; topMargin: 2; rightMargin: 2; bottomMargin: 2 }
+        anchors { fill: parent; leftMargin: root.theme.px(4); topMargin: root.theme.px(2); rightMargin: root.theme.px(2); bottomMargin: root.theme.px(2) }
         color: "transparent"
-        border.width: 2
+        border.width: root.theme.px(2)
         border.color: root.theme.text
         visible: root.kbdFocus
     }
@@ -67,7 +67,7 @@ ListRow {
         parent: root
         x: 0
         y: 0
-        width: 3
+        width: root.theme.px(3)
         height: root.height
         color: root.theme.accent
         visible: root.showOpen && root.model.open === true
@@ -77,13 +77,13 @@ ListRow {
     Rectangle {
         objectName: "unreadDot"
         x: root.theme.gu(2) + (root.theme.airmail ? (root.theme.stampWidth - width) / 2 : 0)
-        y: root.theme.gu(1.75) + (root.selecting ? (root.theme.airmail ? 13 : 2) : 7)
-        width: root.selecting ? 22 : 8
+        y: root.theme.gu(1.75) + (root.selecting ? (root.theme.airmail ? root.theme.px(13) : root.theme.px(2)) : root.theme.px(7))
+        width: root.selecting ? root.theme.px(22) : root.theme.px(8)
         height: width
         radius: root.selecting ? root.theme.checkRadius : width / 2
         visible: root.selecting || (root.theme.showUnreadDot && root.model.unread)
         color: root.selecting ? (root.model.selected ? root.theme.primary : "transparent") : root.theme.accent
-        border.width: root.selecting ? (root.model.selected ? 0 : 2) : 0
+        border.width: root.selecting ? (root.model.selected ? 0 : root.theme.px(2)) : 0
         border.color: root.theme.field
         Icon {
             visible: root.selecting && root.model.selected
@@ -110,10 +110,10 @@ ListRow {
     Column {
         id: col
         objectName: "rowText"
-        x: root.theme.gu(2) + (root.theme.airmail ? root.theme.stampWidth : 22) + root.theme.gu(1.5)
+        x: root.theme.gu(2) + (root.theme.airmail ? root.theme.stampWidth : root.theme.px(22)) + root.theme.gu(1.5)
         y: root.theme.gu(1.75)
         width: parent.width - x - root.theme.gu(2)
-        spacing: 3
+        spacing: root.theme.px(3)
         Item {
             width: parent.width
             height: sender.implicitHeight
@@ -126,7 +126,7 @@ ListRow {
                 elide: Text.ElideRight
                 color: root.theme.heading
                 font.family: root.theme.fontLabel
-                font.pixelSize: 14
+                font.pixelSize: root.theme.fpx(14)
                 font.weight: root.model.unread ? root.theme.unreadWeight : Font.Normal
             }
             Row {
@@ -166,7 +166,7 @@ ListRow {
             elide: Text.ElideRight
             color: root.theme.text
             font.family: root.theme.fontUi
-            font.pixelSize: 15
+            font.pixelSize: root.theme.fpx(15)
             font.weight: root.model.unread ? Font.DemiBold : Font.Normal
         }
         Text {
@@ -176,7 +176,7 @@ ListRow {
             elide: Text.ElideRight
             color: root.theme.secondary
             font.family: root.theme.fontUi
-            font.pixelSize: 14
+            font.pixelSize: root.theme.fpx(14)
         }
         // A local draft with no server copy (Drafts list). The core gives the
         // words: "Not uploaded", or the reason the server refused (never empty
@@ -185,11 +185,11 @@ ListRow {
             visible: root.model.notUploaded === true
             width: parent.width
             // 8 px above the chip: the Column's 3 px plus 5.
-            height: visible ? statusChip.height + 5 : 0
+            height: visible ? statusChip.height + root.theme.px(5) : 0
             StatusChip {
                 id: statusChip
                 objectName: "statusChip"
-                y: 5
+                y: root.theme.px(5)
                 theme: root.theme
                 maxWidth: parent.width
                 text: root.model.notUploadedText
@@ -199,13 +199,13 @@ ListRow {
             textFormat: Text.PlainText
             visible: root.showAccount
             width: parent.width
-            topPadding: 3
+            topPadding: root.theme.px(3)
             text: root.model.accountName.toUpperCase()
             elide: Text.ElideRight
             color: root.theme.secondary
             font.family: root.theme.fontLabel
-            font.pixelSize: 11
-            font.letterSpacing: 0.5
+            font.pixelSize: root.theme.fpx(11)
+            font.letterSpacing: root.theme.px(0.5)
         }
     }
 }

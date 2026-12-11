@@ -66,7 +66,7 @@ Item {
                 wrapMode: Text.WordWrap
                 color: root.theme.text
                 font.family: root.theme.fontUi
-                font.pixelSize: 15
+                font.pixelSize: root.theme.fpx(15)
             }
             Field {
                 id: emailField
@@ -90,7 +90,7 @@ Item {
                 wrapMode: Text.WordWrap
                 color: root.theme.secondary
                 font.family: root.theme.fontUi
-                font.pixelSize: 13
+                font.pixelSize: root.theme.fpx(13)
                 lineHeight: 1.3
             }
             NoticeCard {
@@ -129,7 +129,7 @@ Item {
                 wrapMode: Text.WordWrap
                 color: root.theme.accent
                 font.family: root.theme.fontUi
-                font.pixelSize: 14
+                font.pixelSize: root.theme.fpx(14)
             }
             AppButton {
                 objectName: "changeButton"

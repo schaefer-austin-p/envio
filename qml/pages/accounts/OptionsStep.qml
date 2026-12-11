@@ -20,7 +20,7 @@ Item {
         wrapMode: Text.WordWrap
         color: root.theme.secondary
         font.family: root.theme.fontUi
-        font.pixelSize: 13
+        font.pixelSize: root.theme.fpx(13)
         lineHeight: 1.3
     }
     component Heading: Text {
@@ -28,7 +28,7 @@ Item {
         width: parent.width
         color: root.theme.text
         font.family: root.theme.fontUi
-        font.pixelSize: 16
+        font.pixelSize: root.theme.fpx(16)
         font.weight: Font.Medium
     }
 
@@ -69,7 +69,7 @@ Item {
             }
             Column {
                 width: parent.width
-                spacing: 2
+                spacing: root.theme.px(2)
                 Heading { text: qsTr("Sync") }
                 Text {
                     textFormat: Text.PlainText
@@ -78,13 +78,13 @@ Item {
                     text: qsTr("While Envio is open")
                     color: root.theme.text
                     font.family: root.theme.fontUi
-                    font.pixelSize: 15
+                    font.pixelSize: root.theme.fpx(15)
                 }
                 Caption { text: qsTr("Envio checks for new mail while it is open. Push is not available yet.") }
             }
             Column {
                 width: parent.width
-                spacing: 2
+                spacing: root.theme.px(2)
                 Heading { text: qsTr("Keep mail for") }
                 Text {
                     textFormat: Text.PlainText
@@ -93,7 +93,7 @@ Item {
                     text: qsTr("Last 30 days")
                     color: root.theme.text
                     font.family: root.theme.fontUi
-                    font.pixelSize: 15
+                    font.pixelSize: root.theme.fpx(15)
                 }
             }
         }

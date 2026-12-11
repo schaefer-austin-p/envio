@@ -76,15 +76,15 @@ SplitHandle {
     Rectangle {
         objectName: "splitterLine"
         anchors { top: parent.top; bottom: parent.bottom; horizontalCenter: parent.horizontalCenter }
-        width: 2
+        width: theme.px(2)
         color: root.theme.accent
         visible: root.hovered || root.dragging
     }
     Rectangle {
         objectName: "splitterGrip"
         anchors.centerIn: parent
-        width: 4
-        height: 32
+        width: theme.px(4)
+        height: theme.px(32)
         radius: width / 2
         color: root.theme.secondary
         visible: root.touchSeen
@@ -93,7 +93,7 @@ SplitHandle {
         objectName: "splitterFocus"
         anchors.fill: parent
         color: "transparent"
-        border { width: 2; color: root.theme.text }
+        border { width: theme.px(2); color: root.theme.text }
         visible: root.focusVisible
     }
 }

@@ -74,7 +74,7 @@ Item {
                 wrapMode: Text.WordWrap
                 color: root.theme.text
                 font.family: root.theme.fontUi
-                font.pixelSize: 14
+                font.pixelSize: root.theme.fpx(14)
             }
             Repeater {
                 model: root.core.allowedSenders
@@ -90,7 +90,7 @@ Item {
                         elide: Text.ElideMiddle
                         color: root.theme.text
                         font.family: root.theme.fontUi
-                        font.pixelSize: 15
+                        font.pixelSize: root.theme.fpx(15)
                     }
                     AppButton {
                         id: removeButton

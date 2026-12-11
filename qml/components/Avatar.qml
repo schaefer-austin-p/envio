@@ -39,17 +39,19 @@ Rectangle {
             ctx.fillRect(0, 0, width, height)
             ctx.globalCompositeOperation = "destination-out"
             ctx.fillStyle = tint
-            for (var x = 0; x <= width; x += 8) {
+            const step = root.theme.px(8)
+            const hole = root.theme.px(3)
+            for (var x = 0; x <= width; x += step) {
                 for (var edge = 0; edge < 2; edge++) {
                     ctx.beginPath()
-                    ctx.arc(x, edge === 0 ? 0 : height, 3, 0, 2 * Math.PI)
+                    ctx.arc(x, edge === 0 ? 0 : height, hole, 0, 2 * Math.PI)
                     ctx.fill()
                 }
             }
-            for (var y = 8; y < height; y += 8) {
+            for (var y = step; y < height; y += step) {
                 for (var side = 0; side < 2; side++) {
                     ctx.beginPath()
-                    ctx.arc(side === 0 ? 0 : width, y, 3, 0, 2 * Math.PI)
+                    ctx.arc(side === 0 ? 0 : width, y, hole, 0, 2 * Math.PI)
                     ctx.fill()
                 }
             }

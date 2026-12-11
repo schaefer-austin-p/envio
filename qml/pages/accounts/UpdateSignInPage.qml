@@ -107,7 +107,7 @@ Item {
             elide: Text.ElideRight
             color: root.theme.heading
             font.family: root.theme.fontUi
-            font.pixelSize: 16
+            font.pixelSize: root.theme.fpx(16)
             font.weight: Font.Medium
         }
         // Moving: a progress strip, a plain heading and the core's words
@@ -116,7 +116,7 @@ Item {
             objectName: "moveStrip"
             visible: root.stage === "moving"
             width: parent.width
-            height: 3
+            height: root.theme.px(3)
             radius: height / 2
             color: root.theme.hairline
             clip: true
@@ -142,7 +142,7 @@ Item {
             wrapMode: Text.WordWrap
             color: root.theme.heading
             font.family: root.theme.fontTitle
-            font.pixelSize: 18
+            font.pixelSize: root.theme.fpx(18)
             font.weight: Font.DemiBold
             lineHeight: 1.3
         }
@@ -155,7 +155,7 @@ Item {
             wrapMode: Text.WordWrap
             color: root.theme.text
             font.family: root.theme.fontUi
-            font.pixelSize: 15
+            font.pixelSize: root.theme.fpx(15)
             lineHeight: 1.45
         }
         // Stuck, sign-in and done keep the board's banner.
@@ -186,7 +186,7 @@ Item {
             wrapMode: Text.WordWrap
             color: root.theme.text
             font.family: root.theme.fontUi
-            font.pixelSize: 15
+            font.pixelSize: root.theme.fpx(15)
             lineHeight: 1.3
         }
         // How the last sign-in attempt ended (cancelled, admin, work account).
@@ -218,7 +218,7 @@ Item {
             wrapMode: Text.WordWrap
             color: root.theme.text
             font.family: root.theme.fontUi
-            font.pixelSize: 15
+            font.pixelSize: root.theme.fpx(15)
             lineHeight: 1.3
         }
         Text {
@@ -230,7 +230,7 @@ Item {
             wrapMode: Text.WordWrap
             color: root.theme.text
             font.family: root.theme.fontUi
-            font.pixelSize: 15
+            font.pixelSize: root.theme.fpx(15)
             lineHeight: 1.3
         }
         Rectangle {
@@ -246,7 +246,7 @@ Item {
                 id: lock
                 theme: root.theme
                 name: "lock"
-                size: 20
+                size: root.theme.px(20)
                 color: root.theme.text
                 x: root.theme.gu(1.75)
                 y: root.theme.gu(1.5)
@@ -261,7 +261,7 @@ Item {
                 wrapMode: Text.WordWrap
                 color: root.theme.text
                 font.family: root.theme.fontUi
-                font.pixelSize: 14
+                font.pixelSize: root.theme.fpx(14)
                 lineHeight: 1.3
             }
         }

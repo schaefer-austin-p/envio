@@ -42,7 +42,7 @@ AbstractButton {
         color: root.theme.airmail ? (root.selected ? root.theme.heading : root.theme.secondary)
                                   : (root.selected ? root.theme.primaryText : root.theme.text)
         font.family: root.theme.fontLabel
-        font.pixelSize: root.theme.airmail ? 15 : 13
+        font.pixelSize: root.theme.airmail ? root.theme.fpx(15) : root.theme.fpx(13)
         font.weight: root.selected ? Font.DemiBold : Font.Medium
     }
     background: Item {
@@ -58,7 +58,7 @@ AbstractButton {
             visible: root.theme.airmail && root.selected
             anchors.bottom: parent.bottom
             width: parent.width
-            height: 3
+            height: root.theme.px(3)
             color: root.theme.heading
         }
     }

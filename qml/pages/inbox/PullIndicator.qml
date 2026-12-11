@@ -110,7 +110,7 @@ Item {
             text: root.label
             color: root.armed && !root.busy ? root.theme.text : root.theme.secondary
             font.family: root.theme.fontLabel
-            font.pixelSize: 13
+            font.pixelSize: root.theme.fpx(13)
             font.weight: root.armed && !root.busy ? Font.DemiBold : Font.Normal
         }
     }

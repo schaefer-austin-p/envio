@@ -40,7 +40,7 @@ ListRow {
             elide: Text.ElideRight
             color: root.theme.heading
             font.family: root.theme.fontUi
-            font.pixelSize: 16
+            font.pixelSize: root.theme.fpx(16)
             font.weight: Font.Medium
         }
         Text {
@@ -51,7 +51,7 @@ ListRow {
             elide: Text.ElideRight
             color: root.theme.text
             font.family: root.theme.fontUi
-            font.pixelSize: 14
+            font.pixelSize: root.theme.fpx(14)
         }
         Text {
             textFormat: Text.PlainText
@@ -61,7 +61,7 @@ ListRow {
             wrapMode: Text.WordWrap
             color: root.model.status === "failed" ? root.theme.accent : root.theme.secondary
             font.family: root.theme.fontUi
-            font.pixelSize: 13
+            font.pixelSize: root.theme.fpx(13)
         }
         // Why a waiting message stays (the outgoing server's certificate
         // changed), with the way to the check.
@@ -74,7 +74,7 @@ ListRow {
             wrapMode: Text.WordWrap
             color: root.theme.accent
             font.family: root.theme.fontUi
-            font.pixelSize: 13
+            font.pixelSize: root.theme.fpx(13)
         }
         Flow {
             width: parent.width

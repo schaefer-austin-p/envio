@@ -137,7 +137,7 @@ Rectangle {
             wrapMode: Text.Wrap
             color: root.theme.heading
             font.family: root.theme.fontTitle
-            font.pixelSize: 18
+            font.pixelSize: root.theme.fpx(18)
             font.weight: Font.DemiBold
             font.strikeout: root.cancelled
         }
@@ -154,7 +154,7 @@ Rectangle {
                     Icon {
                         theme: root.theme
                         name: fact.modelData.icon
-                        size: 18
+                        size: root.theme.px(18)
                         color: root.theme.text
                         y: root.theme.gu(0.25)
                     }
@@ -166,7 +166,7 @@ Rectangle {
                         wrapMode: Text.Wrap
                         color: root.cancelled ? root.theme.secondary : root.theme.text
                         font.family: root.theme.fontUi
-                        font.pixelSize: 14
+                        font.pixelSize: root.theme.fpx(14)
                         font.strikeout: root.cancelled && fact.modelData.name !== "inviteOrganizer"
                     }
                 }
@@ -180,7 +180,7 @@ Rectangle {
                 wrapMode: Text.Wrap
                 color: root.theme.secondary
                 font.family: root.theme.fontUi
-                font.pixelSize: 13
+                font.pixelSize: root.theme.fpx(13)
             }
         }
 
@@ -191,7 +191,7 @@ Rectangle {
             Icon {
                 theme: root.theme
                 name: "check"
-                size: 18
+                size: root.theme.px(18)
                 color: root.theme.text
                 anchors.verticalCenter: parent.verticalCenter
             }
@@ -201,7 +201,7 @@ Rectangle {
                 text: root.invite !== null ? root.invite.stateText : ""
                 color: root.theme.text
                 font.family: root.theme.fontUi
-                font.pixelSize: 14
+                font.pixelSize: root.theme.fpx(14)
                 font.weight: Font.Medium
                 anchors.verticalCenter: parent.verticalCenter
             }
@@ -220,7 +220,7 @@ Rectangle {
             text: qsTr("Sending…")
             color: root.theme.secondary
             font.family: root.theme.fontUi
-            font.pixelSize: 13
+            font.pixelSize: root.theme.fpx(13)
         }
         Rectangle {
             objectName: "inviteFailedBox"
@@ -237,7 +237,7 @@ Rectangle {
                 Icon {
                     theme: root.theme
                     name: "alert"
-                    size: 18
+                    size: root.theme.px(18)
                     color: root.theme.accent
                     anchors.verticalCenter: parent.verticalCenter
                 }
@@ -247,7 +247,7 @@ Rectangle {
                     text: qsTr("Not sent, see Outbox")
                     color: root.theme.accent
                     font.family: root.theme.fontUi
-                    font.pixelSize: 14
+                    font.pixelSize: root.theme.fpx(14)
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }
