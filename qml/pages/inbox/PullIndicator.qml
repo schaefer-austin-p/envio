@@ -55,6 +55,7 @@ Item {
             }
             Canvas {
                 id: ring
+                objectName: "pullRing"
                 anchors.fill: parent
                 readonly property color trackColor: root.track
                 readonly property color arcColor: root.busy ? root.theme.primary : root.theme.text
