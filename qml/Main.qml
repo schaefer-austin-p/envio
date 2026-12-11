@@ -7,8 +7,10 @@ import "pages"
 
 ApplicationWindow {
     id: window
-    width: appTheme.px(360)
-    height: appTheme.px(640)
+    // The starting size only, in plain pixels: a binding to Theme.px would
+    // resize the window whenever the Interface size changes (#523).
+    width: 360
+    height: 640
     visible: true
     visibility: windowMode.visibility
     title: "Envio"
