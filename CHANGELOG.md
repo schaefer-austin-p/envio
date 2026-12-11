@@ -126,8 +126,8 @@ https://code.austinschaefer.com/schaefera/envio/milestone/16
   first (#158). A message is limited to 200 distinct remote images (#215)
   and inline images are capped in pixels and checked for their real type
   (#213). Headers Envio adds itself cannot be forged behind leading
-  whitespace (#214). Lettre is updated to 0.11.24, which checks SMTP reply
-  classes (#236).
+  whitespace (#214). Lettre is updated to 0.11.26, which checks SMTP reply
+  classes (#236) and fixes RUSTSEC-2026-0665 to 0669 (#522).
 - The keyboard handling (pages and sheets rising above the on-screen
   keyboard, the focused field scrolled into view) moved to the shared
   [bindle](https://code.austinschaefer.com/schaefera/bindle) library,
