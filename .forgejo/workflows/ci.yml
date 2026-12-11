@@ -273,7 +273,7 @@ jobs:
         run: tools/ci/e2e.sh build
 
       - name: Save e2e build cache (master only)
-        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/master' && steps.c_e2e.outputs.cache-hit != 'true'
+        if: always() && steps.pick.outputs.run == 'true' && steps.c_e2e.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: |
