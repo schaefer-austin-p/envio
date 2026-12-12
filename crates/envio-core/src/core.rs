@@ -44,7 +44,7 @@ pub struct Config {
 /// so a Microsoft address is refused at the email step. The OAuth code
 /// stays, behind this one switch, for the Graph backend (#382); turn it on
 /// there.
-const MICROSOFT_SIGN_IN: bool = false;
+const MICROSOFT_SIGN_IN: bool = true;
 
 /// Whether this build offers Microsoft sign-in at all (gate on and a client
 /// ID set). The screens use it to tell an existing Microsoft account that
