@@ -21,7 +21,7 @@ fn sub_request(n: usize, id: &str) -> Value {
         "id": n.to_string(),
         "method": "GET",
         "url": format!(
-            "/me/messages/{}?$select=internetMessageHeaders,receivedDateTime&$expand=singleValueExtendedProperties($filter=id eq 'Integer 0x0E08')",
+            "/me/messages/{}?$select=internetMessageHeaders,receivedDateTime,subject,from,sender,toRecipients,ccRecipients,sentDateTime,internetMessageId&$expand=singleValueExtendedProperties($filter=id eq 'Integer 0x0E08')",
             enc(id)
         ),
         "headers": {"Prefer": "IdType=\"ImmutableId\""},

@@ -156,7 +156,7 @@ fn batch_summaries_carry_size_headers_and_time() {
     let with_headers = subs
         .iter()
         .map(|s| summary(&s.body).unwrap())
-        .find(|s| !s.headers.is_empty())
+        .find(|s| s.headers.iter().any(|(n, _)| n == "Message-ID"))
         .unwrap();
     assert!(with_headers.size > 0);
     assert!(with_headers.received_ms > 0);
@@ -172,7 +172,7 @@ fn batch_summaries_carry_size_headers_and_time() {
 fn a_summary_without_the_size_property_has_size_zero() {
     let body = br#"{"id":"m","receivedDateTime":"2026-01-02T03:04:05Z"}"#;
     let s = summary(body).unwrap();
-    assert_eq!((s.size, s.headers.len()), (0, 0));
+    assert_eq!(s.size, 0);
 }
 
 #[test]

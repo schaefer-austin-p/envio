@@ -166,7 +166,7 @@ impl Rec {
         ids.push(draft_id);
         let requests: Vec<Value> = ids.iter().enumerate().map(|(n, id)| json!({
             "id": (n + 1).to_string(), "method": "GET",
-            "url": format!("/me/messages/{}?$select=internetMessageHeaders,receivedDateTime&$expand=singleValueExtendedProperties($filter=id eq 'Integer 0x0E08')", enc(id)),
+            "url": format!("/me/messages/{}?$select=internetMessageHeaders,receivedDateTime,subject,from,sender,toRecipients,ccRecipients,sentDateTime,internetMessageId&$expand=singleValueExtendedProperties($filter=id eq 'Integer 0x0E08')", enc(id)),
             "headers": {"Prefer": "IdType=\"ImmutableId\""},
         })).collect();
         let q = Q::new("batch", "POST", "/v1.0/$batch").body(json!({"requests": requests}));
