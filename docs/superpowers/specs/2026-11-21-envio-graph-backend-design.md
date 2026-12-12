@@ -119,8 +119,12 @@ which may use both net and store. Net and store stay apart.
 - `summaries(ids)`:
   - JSON `$batch`, at most 20 sub-requests per call;
   - each sub-request is
-    `GET /me/messages/{id}?$select=internetMessageHeaders,receivedDateTime&$expand=singleValueExtendedProperties($filter=id eq 'Integer 0x0E08')`
+    `GET /me/messages/{id}?$select=internetMessageHeaders,receivedDateTime,subject,from,sender,toRecipients,ccRecipients,sentDateTime,internetMessageId&$expand=singleValueExtendedProperties($filter=id eq 'Integer 0x0E08')`
     and carries the ImmutableId `Prefer`;
+  - a message made through the API or sent from Outlook has no
+    `internetMessageHeaders`: each envelope header the headers lack
+    (From, To, Cc, Subject, Date, Message-ID) is filled from the message
+    properties, and a header that is present always wins;
   - responses are matched by `id`, not by order;
   - each sub-status maps through the error table:
     - A sub-404 drops that message.
@@ -315,7 +319,8 @@ unchanged)
   by `received_at`.
 - `fetch_summaries(uids)` maps through the map, then calls
   `summaries(ids)`.
-  - `Summary.header` is rebuilt from `internetMessageHeaders`,
+  - `Summary.header` is rebuilt from `internetMessageHeaders`, with the
+    gaps filled from the message properties,
     `internal_date` comes from `receivedDateTime`, and size from 0x0E08.
   - Flags come from the `graph_messages` row.
   - Messages that are gone are left out.
