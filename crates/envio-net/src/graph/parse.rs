@@ -4,6 +4,8 @@
 
 use serde_json::Value;
 
+mod envelope;
+
 use super::model::{DeltaNext, DeltaPage, GChange, GFolder, GMeta, GSummary, GraphError, SubReply};
 use super::time::rfc3339_ms;
 use crate::{NetError, Result};
@@ -155,16 +157,20 @@ fn is_padded_size(id: &str) -> bool {
 /// One message's summary: the `$batch` sub-body.
 pub fn summary(body: &[u8]) -> Result<GSummary> {
     let v = json(body)?;
-    let headers = v["internetMessageHeaders"]
+    let mut headers = v["internetMessageHeaders"]
         .as_array()
         .into_iter()
         .flatten()
         .filter_map(|h| Some((text(h, "name")?, text(h, "value")?)))
         .collect();
+    let received_ms = rfc3339_ms(v["receivedDateTime"].as_str().unwrap_or_default())
+        .ok_or_else(|| bad("receivedDateTime"))?;
+    // Messages made through the API or sent from Outlook have no (or few)
+    // headers: the envelope then comes from the properties.
+    envelope::fill(&mut headers, &v, received_ms);
     Ok(GSummary {
         id: text(&v, "id").ok_or_else(|| bad("message id"))?,
-        received_ms: rfc3339_ms(v["receivedDateTime"].as_str().unwrap_or_default())
-            .ok_or_else(|| bad("receivedDateTime"))?,
+        received_ms,
         size: size_of(&v),
         headers,
     })
