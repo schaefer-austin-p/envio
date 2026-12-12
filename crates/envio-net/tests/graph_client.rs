@@ -160,6 +160,7 @@ async fn summaries_from_the_recorded_batch() {
     assert_eq!(seen[0].path, "/v1.0/$batch");
     let body = String::from_utf8(seen[0].body.clone()).unwrap();
     assert!(body.contains("Integer 0x0E08") && body.contains("ImmutableId"));
+    assert!(body.contains("$select=internetMessageHeaders,receivedDateTime,subject,from,sender,toRecipients,ccRecipients,sentDateTime,internetMessageId"));
 }
 
 fn sub(id: &str, status: u16, headers: &str, body: &str) -> String {
