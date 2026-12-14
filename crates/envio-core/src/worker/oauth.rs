@@ -165,8 +165,8 @@ impl Worker<'_> {
         true
     }
 
-    /// A Microsoft address with no Microsoft provider set up (sign-in is off
-    /// until #382, or the build has no client ID): refused before any
+    /// A Microsoft address with no Microsoft provider set up (a build with
+    /// `MICROSOFT_SIGN_IN` off or without a client ID): refused before any
     /// lookup, since autoconfig would only lead to a password that Microsoft
     /// does not take. `false`: not a Microsoft address, or sign-in is on. Gates on
     /// the IMAP kind even where Graph is the default (#384): manual `Connect`
