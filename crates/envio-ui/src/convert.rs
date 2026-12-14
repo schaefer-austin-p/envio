@@ -25,10 +25,13 @@ pub fn state_word(status: &AccountStatus) -> &'static str {
 /// does not offer (#381) is "unsupported", not "auth" (Sign in again would be
 /// a dead end; the sheet then offers only Remove).
 pub fn state_of(status: &AccountStatus, oauth: bool) -> &'static str {
-    if oauth
-        && matches!(status, AccountStatus::SignInFailed)
-        && !envio_core::microsoft_sign_in_offered()
-    {
+    state_with(status, oauth, envio_core::microsoft_sign_in_offered())
+}
+
+/// `state_of` with whether this build offers Microsoft sign-in (`offered`)
+/// passed in, so both kinds of build can be tested.
+fn state_with(status: &AccountStatus, oauth: bool, offered: bool) -> &'static str {
+    if oauth && matches!(status, AccountStatus::SignInFailed) && !offered {
         return "unsupported";
     }
     state_word(status)
@@ -354,9 +357,19 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_microsoft_account_that_cannot_sign_in_again_is_not_offered_sign_in() {
-        // #381: sign-in is off in this build, so "auth" would lead to a dead end.
-        assert_eq!(state_of(&AccountStatus::SignInFailed, true), "unsupported");
+    fn a_microsoft_account_that_failed_to_sign_in_is_offered_sign_in_again() {
+        // #382: sign-in is on, so a failed Microsoft sign-in is "auth", which
+        // offers Sign in again ("unsupported" is only for a build with it off).
+        assert_eq!(state_of(&AccountStatus::SignInFailed, true), "auth");
+        // A build with it off (#381) would lead to a dead end, so it says so.
+        assert_eq!(
+            state_with(&AccountStatus::SignInFailed, true, false),
+            "unsupported"
+        );
+        assert_eq!(
+            state_with(&AccountStatus::SignInFailed, false, false),
+            "auth"
+        );
         assert!(needs_attention("unsupported"));
         // A password account, or another status, keeps its word.
         assert_eq!(state_of(&AccountStatus::SignInFailed, false), "auth");

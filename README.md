@@ -40,8 +40,8 @@ Read from the code, not yet checked by hand.
 - `mailto:` links: `cargo make run-desktop -- mailto:a@b.c` (or
   `build/desktop/envio mailto:...`) is read at startup only. A second launch
   is a second instance on the same data; Envio is not the system mail handler.
-- Microsoft addresses are refused until the Graph backend lands (#381); its
-  desktop sign-in later needs #318 (`enviooauth://` is not handled here).
+- Microsoft sign-in on the desktop needs #318: the browser's return to
+  `enviooauth://` is not handled here.
 - New-mail notifications: Lomiri's Postal on Ubuntu Touch, a card through
   `org.freedesktop.Notifications` elsewhere (one card per account, replaced
   by the next one). Clicking it raises the window; it does not yet open the

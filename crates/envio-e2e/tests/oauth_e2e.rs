@@ -200,9 +200,9 @@ fn a_mailbox_with_smtp_auth_disabled_fails_the_message_with_the_hint_and_stays_u
 
 #[test]
 fn detect_offers_the_real_microsoft_provider_with_its_hosts() {
-    // The real `Provider::microsoft()`, as the app's `Config` will take it
-    // once sign-in is back on (#382): the other tests inject a provider with
-    // fake hosts. `default_oauth_providers()` is empty while it is off (#381).
+    // The real `Provider::microsoft()`, as the app's `Config` takes it
+    // (`default_oauth_providers()`): the other tests inject a provider with
+    // fake hosts.
     let mut h = Harness::unstarted();
     h.oauth = Provider::microsoft().into_iter().collect();
     assert_eq!(h.oauth.len(), 1);
