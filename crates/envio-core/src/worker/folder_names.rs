@@ -115,4 +115,55 @@ mod tests {
         assert_eq!(rows[0].qualifier, "Junk");
         assert_eq!(rows[1].qualifier, "");
     }
+
+    #[test]
+    fn the_worker_lists_the_role_folder_with_its_path() {
+        use crate::api::event::Event;
+        use crate::worker::testing::{Sink, open, seed};
+
+        let dir = tempfile::tempdir().unwrap();
+        let (config, seeded) = seed(dir.path());
+        let sink = Sink::default();
+        let w = open(&config, &sink);
+        for (path, role) in [("unsolbox", FolderRole::Junk), ("Junk", FolderRole::Other)] {
+            w.store
+                .db
+                .upsert_folder(&seeded.account, path, role)
+                .unwrap();
+        }
+        w.list_folders(&seeded.account);
+        let rows = sink
+            .events()
+            .into_iter()
+            .rev()
+            .find_map(|e| match e {
+                Event::Folders { folders, .. } => Some(folders),
+                _ => None,
+            })
+            .expect("a Folders event");
+        let shown = |path: &str| {
+            let row = rows.iter().find(|r| r.path == path).unwrap();
+            (row.role, row.qualifier.clone())
+        };
+        assert_eq!(shown("unsolbox"), (FolderRole::Junk, "unsolbox".to_owned()));
+        assert_eq!(shown("Junk"), (FolderRole::Other, String::new()));
+    }
+
+    /// The worker compares with the words FolderLabel.qml shows.
+    #[test]
+    fn role_names_match_the_folder_label() {
+        let qml = include_str!("../../../../qml/components/FolderLabel.qml");
+        for role in [
+            FolderRole::Inbox,
+            FolderRole::Sent,
+            FolderRole::Drafts,
+            FolderRole::Trash,
+            FolderRole::Archive,
+            FolderRole::Junk,
+        ] {
+            let name = crate::text::folder::role_name(role).unwrap();
+            assert!(qml.contains(&format!("qsTr(\"{name}\")")), "{name}");
+        }
+        assert_eq!(crate::text::folder::role_name(FolderRole::Other), None);
+    }
 }
