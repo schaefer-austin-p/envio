@@ -65,8 +65,10 @@ What works in 0.3.0:
 
 What it does not do, and why:
 
-- Outlook and Hotmail accounts are not supported yet; support is planned for
-  0.4.0. Envio says so when you try to add one.
+- Microsoft work and school accounts may need your IT admin's approval
+  first. Envio is not a Microsoft-verified publisher, so many organisations
+  ask an admin to approve it. Microsoft offers to send that request; once
+  the admin approves, sign in again.
 - No notifications while Envio is closed. Ubuntu Touch suspends apps that
   are not open, so Envio checks for mail only while it runs.
 - No encryption (OpenPGP) yet.

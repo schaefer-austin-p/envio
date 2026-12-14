@@ -3,8 +3,8 @@
 //! module's state and the setup thread's job; no event or log carries them.
 
 use envio_net::oauth::{
-    Identity, Pkce, Provider, ProviderKind, RedirectError, TokenError, Tokens, authorize_url,
-    identity_matches, parse_redirect, provider_kind_for,
+    Denial, Identity, Pkce, Provider, ProviderKind, RedirectError, TokenError, Tokens,
+    authorize_url, identity_matches, parse_redirect, provider_kind_for,
 };
 use envio_store::{AccountSettings, BackendKind};
 use secrecy::SecretString;
@@ -96,6 +96,21 @@ pub(crate) fn failure_of(error: &TokenError) -> OAuthFailure {
 /// T20 must check it against a real admin block on a work tenant.
 fn is_admin_code(code: &str) -> bool {
     code == "consent_required"
+}
+
+/// An `access_denied` that ends at the tenant's admin rather than at the
+/// user (#547): Microsoft's admin-consent codes, or "declined" (65004)
+/// without the `cancel` subcode that the Cancel button sends (checked on a
+/// work tenant: Cancel gives `cancel` and 65004). The redirect after a
+/// sent approval request was not captured; the wizard's cancel card on the
+/// Microsoft 365 path says what to do in that case too.
+fn is_admin_denial(denial: &Denial) -> bool {
+    let cancel = denial.subcode.as_deref() == Some("cancel");
+    match denial.aadsts {
+        Some(90094 | 90095) => true,
+        Some(65004) => !cancel,
+        _ => false,
+    }
 }
 
 fn provider_name(kind: ProviderKind) -> &'static str {
@@ -295,7 +310,18 @@ impl Worker<'_> {
                 };
                 self.setup.send(SetupJob::Exchange(Box::new(job)));
             }
-            Err(RedirectError::Denied) => self.finish_oauth(OAuthOutcome::Cancelled),
+            Err(RedirectError::Denied(denial)) => {
+                log::info!(
+                    "the sign-in was declined (subcode {:?}, AADSTS {:?})",
+                    denial.subcode,
+                    denial.aadsts
+                );
+                self.finish_oauth(if is_admin_denial(&denial) {
+                    OAuthOutcome::Failed(OAuthFailure::Admin)
+                } else {
+                    OAuthOutcome::Cancelled
+                });
+            }
             Err(RedirectError::Server(code)) => {
                 let why = if is_admin_code(&code) {
                     OAuthFailure::Admin

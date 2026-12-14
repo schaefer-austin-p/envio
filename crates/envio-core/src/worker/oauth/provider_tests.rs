@@ -301,6 +301,44 @@ fn consent_refused_by_the_user_saves_nothing_and_is_a_cancel() {
 }
 
 #[test]
+fn a_cancel_on_microsofts_approval_page_is_a_cancel() {
+    // What a work tenant sent for Cancel on its "Approval required" page.
+    let dir = tempfile::tempdir().unwrap();
+    let (config, sink) = (config(dir.path()), Sink::default());
+    let mut worker = open(&config, &sink);
+    start(&mut worker, ProviderKind::Microsoft);
+    redirect_with(
+        &mut worker,
+        &sink,
+        "error=access_denied&error_subcode=cancel\
+         &error_description=AADSTS65004%3A+User+declined+to+consent.",
+    );
+    assert!(added(&worker).is_empty());
+    assert_eq!(outcomes(&sink), vec![OAuthOutcome::Cancelled]);
+}
+
+#[test]
+fn a_denial_that_waits_for_an_admin_says_admin() {
+    for query in [
+        "error=access_denied&error_description=AADSTS65004%3A+User+declined+to+consent.",
+        "error=access_denied&error_description=AADSTS90094%3A+Admin+consent+required.",
+        "error=access_denied&error_subcode=cancel&error_description=AADSTS90095%3A+x",
+    ] {
+        let dir = tempfile::tempdir().unwrap();
+        let (config, sink) = (config(dir.path()), Sink::default());
+        let mut worker = open(&config, &sink);
+        start(&mut worker, ProviderKind::Microsoft);
+        redirect_with(&mut worker, &sink, query);
+        assert!(added(&worker).is_empty(), "{query}");
+        assert_eq!(
+            outcomes(&sink),
+            vec![OAuthOutcome::Failed(OAuthFailure::Admin)],
+            "{query}"
+        );
+    }
+}
+
+#[test]
 fn consent_refused_by_an_admin_saves_nothing_and_says_admin() {
     let dir = tempfile::tempdir().unwrap();
     let (config, sink) = (config(dir.path()), Sink::default());

@@ -3,6 +3,24 @@
 A native email app for Ubuntu Touch first. Spec, design and plans are in
 `docs/`; the working rules are in `CLAUDE.md`.
 
+## Microsoft work and school accounts
+
+Envio signs in to Microsoft 365 with OAuth (IMAP and SMTP). It is not a
+Microsoft-verified publisher (#546), so an organisation that restricts user
+consent shows "Approval required". Microsoft offers to send the request
+to an admin; Envio then says to ask the administrator, and nothing is saved.
+
+For the admin of such a tenant:
+
+- Approve the request in the Entra admin center (Enterprise applications,
+  Admin consent requests), or grant consent directly by opening
+  `https://login.microsoftonline.com/<tenant>/adminconsent?client_id=65905258-cf99-4019-b7a1-a0c401a115c6`.
+- Envio asks for `IMAP.AccessAsUser.All`, `SMTP.Send`, `offline_access`,
+  `openid`, `email` and `profile`.
+- IMAP and Authenticated SMTP must be allowed for the mailbox. Without
+  Authenticated SMTP, mail syncs but sending fails with the server's
+  `5.7.139` reply.
+
 ## Run on the desktop
 
 Envio runs on an x86_64 Linux desktop with its own Qt 5.15, without click or
