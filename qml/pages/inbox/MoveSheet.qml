@@ -67,6 +67,7 @@ Sheet {
                 theme: root.theme
                 role: row.model.role
                 folderName: row.model.name
+                qualifier: row.model.qualifier || ""
             }
         }
     }

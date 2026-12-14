@@ -41,4 +41,30 @@ fn folder_rows_carry_role_and_depth() {
     };
     assert_eq!(rows[0].value("depth"), Some(RowValue::Int(1)));
     assert_eq!(rows[0].value("role"), Some(RowValue::Str(String::new())));
+    assert_eq!(
+        rows[0].value("qualifier"),
+        Some(RowValue::Str(String::new()))
+    );
+}
+
+#[test]
+fn folder_rows_carry_the_qualifier() {
+    let mut ui = Ui::new();
+    let mut f = folder(5, envio_core::FolderRole::Junk);
+    f.path = "unsolbox".into();
+    f.qualifier = "unsolbox".into();
+    let outs = feed(
+        &mut ui,
+        Event::Folders {
+            account: "a".into(),
+            folders: vec![f],
+        },
+    );
+    let Op::Reset(rows) = changes(&outs, Model::Folders)[0] else {
+        panic!()
+    };
+    assert_eq!(
+        rows[0].value("qualifier"),
+        Some(RowValue::Str("unsolbox".into()))
+    );
 }

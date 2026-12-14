@@ -103,6 +103,7 @@ pub fn folder(id: i64, role: FolderRole) -> FolderRow {
         name: "Inbox".into(),
         role,
         unread: 0,
+        qualifier: String::new(),
     }
 }
 
