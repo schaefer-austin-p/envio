@@ -39,12 +39,12 @@ pub struct Config {
     pub dns: Option<Arc<dyn envio_net::dns::TxtLookup>>,
 }
 
-/// Whether the app offers Microsoft sign-in. Off (#381): Microsoft's IMAP
-/// refuses every OAuth session ("User is authenticated but not connected"),
-/// so a Microsoft address is refused at the email step. The OAuth code
-/// stays, behind this one switch, for the Graph backend (#382); turn it on
-/// there.
-const MICROSOFT_SIGN_IN: bool = false;
+/// Whether the app offers Microsoft sign-in. On since the Graph backend
+/// (#382): Outlook.com-style accounts sync through Graph, since Microsoft's
+/// IMAP refuses their OAuth sessions ("User is authenticated but not
+/// connected", #381); work and school accounts sign in over IMAP. Off, a
+/// Microsoft address is refused at the email step, as in 0.3.0.
+const MICROSOFT_SIGN_IN: bool = true;
 
 /// Whether this build offers Microsoft sign-in at all (gate on and a client
 /// ID set). The screens use it to tell an existing Microsoft account that
@@ -219,9 +219,22 @@ mod provider_tests {
     use envio_net::oauth::Provider;
 
     #[test]
-    fn the_app_offers_no_provider_while_microsoft_sign_in_is_off() {
-        // #381 until #382: no provider, so a Microsoft address is refused.
-        assert!(default_oauth_providers().is_empty());
+    fn the_app_offers_microsoft_over_imap_and_graph() {
+        // #382: sign-in is on, with the registered client ID on both paths.
+        let list = default_oauth_providers();
+        let kinds: Vec<_> = list.iter().map(|p| p.kind).collect();
+        assert_eq!(
+            kinds,
+            [
+                envio_net::oauth::ProviderKind::Microsoft,
+                envio_net::oauth::ProviderKind::MicrosoftGraph
+            ]
+        );
+        assert!(
+            list.iter()
+                .all(|p| p.client_id == envio_net::oauth::client_ids::MICROSOFT)
+        );
+        assert!(microsoft_sign_in_offered());
     }
 
     #[test]

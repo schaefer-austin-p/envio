@@ -354,9 +354,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_microsoft_account_that_cannot_sign_in_again_is_not_offered_sign_in() {
-        // #381: sign-in is off in this build, so "auth" would lead to a dead end.
-        assert_eq!(state_of(&AccountStatus::SignInFailed, true), "unsupported");
+    fn a_microsoft_account_that_failed_to_sign_in_is_offered_sign_in_again() {
+        // #382: sign-in is on, so a failed Microsoft sign-in is "auth", which
+        // offers Sign in again ("unsupported" is only for a build with it off).
+        assert_eq!(state_of(&AccountStatus::SignInFailed, true), "auth");
         assert!(needs_attention("unsupported"));
         // A password account, or another status, keeps its word.
         assert_eq!(state_of(&AccountStatus::SignInFailed, false), "auth");

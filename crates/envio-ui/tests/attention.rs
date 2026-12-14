@@ -233,9 +233,9 @@ fn signin_again(ui: &Ui) -> Vec<bool> {
 }
 
 #[test]
-fn an_oauth_account_that_failed_to_sign_in_gets_no_sign_in_again_while_sign_in_is_off() {
-    // #381: this build offers no Microsoft sign-in, so its Outbox rows say
-    // why they are held and send the user to Accounts, not to a sign-in.
+fn an_oauth_account_that_failed_to_sign_in_gets_sign_in_again() {
+    // #382: Microsoft sign-in is on, so a held Outbox row of a Microsoft
+    // account offers Sign in again; a password account's row does not.
     let mut ui = Ui::new();
     let mut ms = info("grace");
     ms.oauth = true;
@@ -272,9 +272,9 @@ fn an_oauth_account_that_failed_to_sign_in_gets_no_sign_in_again_while_sign_in_i
         AccountStatus::SignInFailed,
         "Sign-in failed",
     );
-    assert_eq!(signin_again(&ui), [false, false]);
+    assert_eq!(signin_again(&ui), [true, false]);
     let Row::Account(a) = &ui.rows(Model::Accounts)[0] else {
         panic!()
     };
-    assert_eq!(a.state, "unsupported");
+    assert_eq!(a.state, "auth");
 }
