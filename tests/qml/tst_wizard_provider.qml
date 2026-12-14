@@ -280,6 +280,16 @@ Item {
             compare(counter(), "Step 1")
         }
 
+        function test_a_microsoft_365_cancel_mentions_an_approval_request() {
+            signInAs("m365", "ann@example.org")
+            core.oauthDone("ann@example.org", "cancelled", "")
+            compare(wizard.step, "provider")
+            const card = find("providerNotice")
+            compare(card.kind, "info")
+            compare(card.title, "Sign-in cancelled")
+            compare(card.text, "Nothing was saved. If you asked your administrator to approve Envio, sign in again once they have.")
+        }
+
         function test_an_admin_block_returns_to_the_provider_step_with_a_warning() {
             signInAs("m365", "ann@example.org")
             core.oauthDone("ann@example.org", "admin", "text")

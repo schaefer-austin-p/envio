@@ -139,7 +139,42 @@ fn a_wrong_scheme_or_host_is_malformed() {
 fn access_denied_is_denied() {
     let url =
         "enviooauth://callback?error=access_denied&error_description=user%40example.org&state=s";
-    assert_eq!(err(url, "s"), Some(RedirectError::Denied));
+    assert_eq!(
+        err(url, "s"),
+        Some(RedirectError::Denied(Denial::default()))
+    );
+}
+
+#[test]
+fn a_denial_keeps_the_subcode_and_the_aadsts_number_only() {
+    let url = "enviooauth://callback?error=access_denied&error_subcode=cancel\
+               &error_description=AADSTS65004%3A+User+user%40example.org+declined.&state=s";
+    let e = err(url, "s").unwrap();
+    let want = Denial {
+        subcode: Some("cancel".to_owned()),
+        aadsts: Some(65004),
+    };
+    assert_eq!(e, RedirectError::Denied(want));
+    assert!(!format!("{e:?}").contains("example.org"));
+}
+
+#[test]
+fn a_denial_drops_an_unsafe_subcode_and_a_description_without_a_code() {
+    for (sub, desc, want_sub) in [
+        ("a%40x", "AADSTSx", Some("unknown")),
+        ("cancel", "user%40example.org", Some("cancel")),
+        ("cancel", "AADSTS1234567890", Some("cancel")),
+    ] {
+        let url = format!(
+            "enviooauth://callback?error=access_denied&error_subcode={sub}\
+             &error_description={desc}&state=s"
+        );
+        let want = Denial {
+            subcode: want_sub.map(str::to_owned),
+            aadsts: None,
+        };
+        assert_eq!(err(&url, "s"), Some(RedirectError::Denied(want)), "{desc}");
+    }
 }
 
 #[test]
@@ -202,4 +237,26 @@ fn only_one_empty_path_segment_is_accepted() {
     ] {
         assert_eq!(err(url, "xyz"), Some(RedirectError::Malformed), "{url}");
     }
+}
+
+#[test]
+fn a_bad_or_repeated_detail_does_not_spoil_the_denial() {
+    for url in [
+        "enviooauth://callback?error=access_denied&error_description=%ZZ&state=s",
+        "enviooauth://callback?error=access_denied&error_subcode=%FF&state=s",
+        "enviooauth://callback?error=access_denied&error_subcode=cancel\
+         &error_subcode=other&error_description=AADSTS65004&error_description=x&state=s",
+    ] {
+        assert!(
+            matches!(err(url, "s"), Some(RedirectError::Denied(_))),
+            "{url}"
+        );
+    }
+    let url = "enviooauth://callback?error=access_denied&error_subcode=cancel\
+               &error_subcode=other&error_description=AADSTS65004&state=s";
+    let want = Denial {
+        subcode: Some("cancel".to_owned()),
+        aadsts: Some(65004),
+    };
+    assert_eq!(err(url, "s"), Some(RedirectError::Denied(want)));
 }

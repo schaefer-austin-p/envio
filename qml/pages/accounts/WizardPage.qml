@@ -94,13 +94,13 @@ Item {
         if (hostedText !== "") {
             // Back on the email step: a cancel needs no card beyond the hosted one.
             if (outcome === "cancelled") return
-            const note = Flow.refusal(outcome, text)
+            const note = Flow.refusal(outcome, text, provider)
             hostedNoticeKind = note.kind
             hostedNoticeTitle = note.title
             hostedNoticeText = note.text
             return
         }
-        const card = Flow.refusal(outcome, text)
+        const card = Flow.refusal(outcome, text, provider)
         if (picked) {
             forget()
             provider = ""

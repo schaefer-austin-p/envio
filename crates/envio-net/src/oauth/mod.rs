@@ -18,7 +18,7 @@ pub use pkce::Pkce;
 pub use provider::{
     Provider, ProviderKind, consumer_microsoft_domain, is_consumer_domain, provider_kind_for,
 };
-pub use redirect::{Redirect, RedirectError, authorize_url, parse_redirect};
+pub use redirect::{Denial, Redirect, RedirectError, authorize_url, parse_redirect};
 pub use token::{
     CONSUMER_TENANT, Grant, Identity, TokenError, Tokens, identity_matches, identity_of,
     parse_token_reply, token_request_body,

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: envio.aps\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 11:17+0100\n"
+"POT-Creation-Date: 2026-12-14 17:59+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -386,7 +386,7 @@ msgstr ""
 msgid "Sign in with Microsoft"
 msgstr ""
 
-#: qml/pages/accounts/OAuthSession.qml:61 qml/pages/accounts/wizardFlow.js:35
+#: qml/pages/accounts/OAuthSession.qml:61 qml/pages/accounts/wizardFlow.js:36
 msgid "Sign-in cancelled"
 msgstr ""
 
@@ -644,19 +644,25 @@ msgstr ""
 msgid "Account options"
 msgstr ""
 
-#: qml/pages/accounts/wizardFlow.js:36
-msgid "Nothing was saved. Choose a provider to try again."
-msgstr ""
-
 #: qml/pages/accounts/wizardFlow.js:38
-msgid "Your organization has not allowed Envio"
+msgid ""
+"Nothing was saved. If you asked your administrator to approve Envio, sign in "
+"again once they have."
 msgstr ""
 
 #: qml/pages/accounts/wizardFlow.js:39
+msgid "Nothing was saved. Choose a provider to try again."
+msgstr ""
+
+#: qml/pages/accounts/wizardFlow.js:41
+msgid "Your organization has not allowed Envio"
+msgstr ""
+
+#: qml/pages/accounts/wizardFlow.js:42
 msgid "Ask your administrator to allow it. Nothing was saved."
 msgstr ""
 
-#: qml/pages/accounts/wizardFlow.js:40
+#: qml/pages/accounts/wizardFlow.js:43
 msgid "Nothing was saved"
 msgstr ""
 

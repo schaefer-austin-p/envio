@@ -18,10 +18,22 @@ impl std::fmt::Debug for Redirect {
     }
 }
 
+/// What an `access_denied` redirect says beyond the bare code: only parts
+/// that cannot carry the user's address are kept.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Denial {
+    /// `error_subcode` (Microsoft: `cancel` when the user pressed Cancel).
+    pub subcode: Option<String>,
+    /// The number of the `AADSTSnnnn` code at the start of Microsoft's
+    /// `error_description`; the rest of the description is dropped.
+    pub aadsts: Option<u32>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RedirectError {
-    /// The user declined (`access_denied`).
-    Denied,
+    /// The sign-in was declined (`access_denied`): by the user, or on the
+    /// way to an admin's approval.
+    Denied(Denial),
     /// The `state` is missing or is not this attempt's.
     Mismatch,
     /// Not our redirect, or no usable code.
@@ -55,13 +67,28 @@ struct Params {
     code: Option<String>,
     state: Option<String>,
     error: Option<String>,
+    subcode: Option<String>,
+    description: Option<String>,
 }
 
 fn params(query: &str) -> Result<Params, RedirectError> {
     let mut out = Params::default();
     for pair in query.split('&').filter(|p| !p.is_empty()) {
         let (k, v) = pair.split_once('=').unwrap_or((pair, ""));
-        let slot = match decode(k).ok_or(RedirectError::Malformed)?.as_str() {
+        let key = decode(k).ok_or(RedirectError::Malformed)?;
+        // Detail only: a bad or repeated one is dropped, never fatal.
+        let detail = match key.as_str() {
+            "error_subcode" => Some(&mut out.subcode),
+            "error_description" => Some(&mut out.description),
+            _ => None,
+        };
+        if let Some(detail) = detail {
+            if detail.is_none() {
+                *detail = decode(v);
+            }
+            continue;
+        }
+        let slot = match key.as_str() {
             "code" => &mut out.code,
             "state" => &mut out.state,
             "error" => &mut out.error,
@@ -105,7 +132,10 @@ pub fn parse_redirect(
     }
     if let Some(e) = p.error {
         return Err(if e == "access_denied" {
-            RedirectError::Denied
+            RedirectError::Denied(Denial {
+                subcode: p.subcode.as_deref().map(safe_code),
+                aadsts: p.description.as_deref().and_then(aadsts),
+            })
         } else {
             RedirectError::Server(safe_code(&e))
         });
@@ -117,6 +147,19 @@ pub fn parse_redirect(
         }),
         _ => Err(RedirectError::Malformed),
     }
+}
+
+/// `AADSTS65004: User declined...` → 65004. Only the leading code is read.
+fn aadsts(description: &str) -> Option<u32> {
+    let digits = description.trim_start().strip_prefix("AADSTS")?;
+    let end = digits
+        .find(|c: char| !c.is_ascii_digit())
+        .unwrap_or(digits.len());
+    digits
+        .get(..end)
+        .filter(|d| (1..=9).contains(&d.len()))?
+        .parse()
+        .ok()
 }
 
 #[cfg(test)]
