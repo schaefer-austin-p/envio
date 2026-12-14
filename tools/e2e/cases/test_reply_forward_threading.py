@@ -25,7 +25,7 @@ def test_reply_forward_threading(box, user, friend, proxies):
     flows.add_account(hook, user, proxies)
 
     flows.open_message(hook, "Plans for the weekend")
-    flows.tap_until(hook, "reply", "composePage")
+    flows.open_compose(hook, "reply")
     hook.type("bodyField textBlockInput", "Saturday works for me.")
     flows.send(hook)
     got = friend.wait_for("INBOX", "Re: Plans for the weekend")
@@ -35,7 +35,7 @@ def test_reply_forward_threading(box, user, friend, proxies):
     assert "Let us hike on Saturday." in body_of(got)
 
     # Sending a reply leaves the reader of the original open.
-    flows.tap_until(hook, "forward", "composePage")
+    flows.open_compose(hook, "forward")
     hook.type("to fieldInput", friend.address + "\n")
     hook.type("bodyField textBlockInput", "FYI")
     flows.send(hook)
