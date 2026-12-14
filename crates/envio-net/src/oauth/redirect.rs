@@ -75,12 +75,23 @@ fn params(query: &str) -> Result<Params, RedirectError> {
     let mut out = Params::default();
     for pair in query.split('&').filter(|p| !p.is_empty()) {
         let (k, v) = pair.split_once('=').unwrap_or((pair, ""));
-        let slot = match decode(k).ok_or(RedirectError::Malformed)?.as_str() {
+        let key = decode(k).ok_or(RedirectError::Malformed)?;
+        // Detail only: a bad or repeated one is dropped, never fatal.
+        let detail = match key.as_str() {
+            "error_subcode" => Some(&mut out.subcode),
+            "error_description" => Some(&mut out.description),
+            _ => None,
+        };
+        if let Some(detail) = detail {
+            if detail.is_none() {
+                *detail = decode(v);
+            }
+            continue;
+        }
+        let slot = match key.as_str() {
             "code" => &mut out.code,
             "state" => &mut out.state,
             "error" => &mut out.error,
-            "error_subcode" => &mut out.subcode,
-            "error_description" => &mut out.description,
             _ => continue,
         };
         if slot

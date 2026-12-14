@@ -92,8 +92,8 @@ pub(crate) fn failure_of(error: &TokenError) -> OAuthFailure {
 
 /// The provider's `error` code for a tenant whose admin has not allowed
 /// the app: trying again will not help. `interaction_required` is not one
-/// (it asks for a step such as MFA). `access_denied` stays a user cancel;
-/// T20 must check it against a real admin block on a work tenant.
+/// (it asks for a step such as MFA). `access_denied` is sorted by
+/// [`is_admin_denial`].
 fn is_admin_code(code: &str) -> bool {
     code == "consent_required"
 }

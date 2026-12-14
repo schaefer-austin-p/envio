@@ -8,7 +8,10 @@ A native email app for Ubuntu Touch first. Spec, design and plans are in
 Envio signs in to Microsoft 365 with OAuth (IMAP and SMTP). It is not a
 Microsoft-verified publisher (#546), so an organisation that restricts user
 consent shows "Approval required". Microsoft offers to send the request
-to an admin; Envio then says to ask the administrator, and nothing is saved.
+to an admin. Back in Envio nothing is saved; it says to ask the administrator,
+or, when Microsoft reports a cancel, to sign in again once the admin has
+approved Envio. (Which of the two follows a sent request is not checked yet:
+testing it sends a real request to a real admin.)
 
 For the admin of such a tenant:
 

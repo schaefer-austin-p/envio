@@ -238,3 +238,25 @@ fn only_one_empty_path_segment_is_accepted() {
         assert_eq!(err(url, "xyz"), Some(RedirectError::Malformed), "{url}");
     }
 }
+
+#[test]
+fn a_bad_or_repeated_detail_does_not_spoil_the_denial() {
+    for url in [
+        "enviooauth://callback?error=access_denied&error_description=%ZZ&state=s",
+        "enviooauth://callback?error=access_denied&error_subcode=%FF&state=s",
+        "enviooauth://callback?error=access_denied&error_subcode=cancel\
+         &error_subcode=other&error_description=AADSTS65004&error_description=x&state=s",
+    ] {
+        assert!(
+            matches!(err(url, "s"), Some(RedirectError::Denied(_))),
+            "{url}"
+        );
+    }
+    let url = "enviooauth://callback?error=access_denied&error_subcode=cancel\
+               &error_subcode=other&error_description=AADSTS65004&state=s";
+    let want = Denial {
+        subcode: Some("cancel".to_owned()),
+        aadsts: Some(65004),
+    };
+    assert_eq!(err(url, "s"), Some(RedirectError::Denied(want)));
+}
