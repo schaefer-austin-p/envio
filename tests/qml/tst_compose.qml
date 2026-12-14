@@ -216,6 +216,50 @@ Item {
             verify(!shown("quoteShow"), "no quote, no fold")
         }
 
+        // #544: the page shows before composeReady; typing meanwhile is kept.
+        function test_typing_before_the_fill_is_kept() {
+            const to = find("to")
+            to.input.text = "carol@example.org, Bob <bob@example.org>"
+            to.commit()
+            find("ccField").input.text = "dan@example.org"
+            find("subjectField").text = "Plans, again"
+            find("bodyField").text = "Quick one"
+            compare(mock.called("draftChanged").length, 0, "nothing is sent before the fill")
+            mock.composeReady(1, reply, "", "")
+            compare(to.entries, ["Bob <bob@example.org>", "carol@example.org"])
+            compare(find("ccField").input.text, "dan@example.org")
+            verify(shown("ccField"), "a typed Cc stays visible")
+            compare(find("subjectField").text, "Plans, again")
+            compare(find("bodyField").text, "Quick one\n\nHello")
+            const d = lastDraft()
+            compare(d.to, ["Bob <bob@example.org>", "carol@example.org"])
+            compare(d.cc, ["dan@example.org"])
+            compare(d.body, "Quick one\n\nHello")
+            verify(page.hasContent(), "the early typing counts as the user's")
+        }
+
+        function test_a_from_chosen_before_the_fill_is_kept() {
+            page.account = "work"
+            mock.composeReady(1, reply, "", "")
+            compare(page.account, "work")
+            compare(lastDraft().account, "work")
+        }
+
+        function test_a_second_fill_replaces() {
+            mock.composeReady(1, reply, "", "")
+            find("subjectField").text = "Mine"
+            mock.composeReady(1, { account: "ann", to: [], cc: [], bcc: [], subject: "Saved", body: "",
+                                   inReplyTo: "", references: [], attachments: [] }, "", "")
+            compare(find("subjectField").text, "Saved")
+            compare(find("to").entries, [])
+        }
+
+        function test_a_fill_with_nothing_typed_is_not_an_edit() {
+            mock.composeReady(1, reply, "", "")
+            compare(mock.called("draftChanged").length, 0)
+            verify(!page.hasContent())
+        }
+
         function test_every_edit_sends_draft_changed() {
             mock.composeReady(1, reply, "", "")
             find("subjectField").text = "Plans"

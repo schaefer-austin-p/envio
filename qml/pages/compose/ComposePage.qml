@@ -104,9 +104,20 @@ Item {
     function nameOf(path) { return path.split("/").pop() }
 
     function fill(draft, quote, noteText) {
+        // The page shows before the core answers (#544): what the user typed
+        // meanwhile is kept, around the core's defaults. A second fill (a
+        // restored draft) replaces.
+        const early = filled ? null : {
+            to: to.entries, cc: cc.entries, bcc: bcc.entries,
+            inputs: [to.input.text, cc.input.text, bcc.input.text],
+            subject: subject.text, body: body.text, account: account,
+            cursor: body.input.cursorPosition
+        }
         filling = true
+        if (early) to.input.text = cc.input.text = bcc.input.text = ""
         note = noteText || ""
-        account = draft.account
+        // A From chosen before the fill stays too.
+        account = early && early.account !== "" ? early.account : draft.account
         draftId = draft.draftId || ""
         inReplyTo = draft.inReplyTo || ""
         references = draft.references || []
@@ -122,9 +133,28 @@ Item {
         fold.reset()
         error = ""
         sending = false
+        const defaults = typed()
+        if (early) keepEarly(early)
         filling = false
         filled = true
-        filledWith = typed()
+        filledWith = defaults
+        if (typed() !== filledWith || account !== draft.account) edited()
+    }
+    // Typed recipients join the defaults; a typed subject wins; a typed body
+    // goes before the default one (a signature, a saved text).
+    function keepEarly(early) {
+        const fields = [to, cc, bcc]
+        for (let i = 0; i < 3; i++) {
+            const have = fields[i].entries
+            fields[i].setEntries(have.concat(early[["to", "cc", "bcc"][i]].filter(function(e) { return have.indexOf(e) < 0 })))
+            fields[i].input.text = early.inputs[i]
+        }
+        showCc = showCc || cc.all().length > 0 || bcc.all().length > 0
+        if (early.subject !== "") subject.text = early.subject
+        if (early.body !== "") {
+            body.text = body.text === "" ? early.body : early.body + "\n\n" + body.text
+            body.input.cursorPosition = early.cursor
+        }
     }
     // What the user can have written: recipients, subject, body, attachments.
     // `filledWith` is what the page was filled with (a reply's defaults, a saved
