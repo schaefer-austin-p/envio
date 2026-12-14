@@ -268,6 +268,7 @@ Rectangle {
                                 theme: root.theme
                                 role: folder.model.role
                                 folderName: folder.model.name
+                                qualifier: folder.model.qualifier || ""
                             }
                             CountText {
                                 n: folder.model.unread

@@ -11,6 +11,7 @@ use envio_mime::{Address, Message as Mime, RenderOptions};
 use envio_store::{BodyState, Cursor, ListRef, Message, MessageRowId, PAGE};
 
 use super::Worker;
+use super::folder_names::qualify;
 use super::folder_order::drawer_order;
 use super::rows::{rows, sender_label};
 use super::sender_check::{Check, check};
@@ -301,7 +302,7 @@ impl Worker<'_> {
                     log::warn!("counting unread messages: {e}");
                     Default::default()
                 });
-                let folders = folders
+                let mut folders: Vec<FolderRow> = folders
                     .into_iter()
                     .map(|f| FolderRow {
                         name: folder_name(&f.path),
@@ -309,8 +310,10 @@ impl Worker<'_> {
                         id: f.id,
                         path: f.path,
                         role: f.role,
+                        qualifier: String::new(),
                     })
                     .collect();
+                qualify(&mut folders, text::folder::role_name);
                 self.emit(Event::Folders {
                     account: account.to_owned(),
                     folders,

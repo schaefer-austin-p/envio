@@ -90,6 +90,10 @@ pub struct FolderRow {
     pub role: FolderRole,
     /// Messages not yet read.
     pub unread: u32,
+    /// Empty, or the server path to show because another folder would look
+    /// the same (#536): after the role name ("Junk (unsolbox)") for a folder
+    /// with a role, instead of the name for a plain one.
+    pub qualifier: String,
 }
 
 /// A message as a list shows it. Subjects and addresses are for the UI

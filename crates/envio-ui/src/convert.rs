@@ -132,6 +132,7 @@ pub fn folder_row(account: &str, f: &FolderRow) -> Row {
         role: role_word(f.role).to_owned(),
         unread: f.unread,
         depth: u32::try_from(depth).unwrap_or(u32::MAX),
+        qualifier: f.qualifier.clone(),
     })
 }
 

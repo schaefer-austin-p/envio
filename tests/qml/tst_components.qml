@@ -34,6 +34,7 @@ Item {
     }
     SignalSpy { id: chevRowClicked; target: chevRow; signalName: "clicked" }
     Chevron { id: lone; theme: thm; y: 300 }
+    FolderLabel { id: folderLabel; theme: thm; visible: false }
     SignalSpy { id: rowHeld; target: row; signalName: "pressAndHold" }
     property bool boundOn: true
     ListRow {
@@ -99,6 +100,21 @@ Item {
             compare(red.background.border.color, thm.accent)
             compare(plain.background.border.color, thm.primary)
         }
+        function test_folder_label_shows_the_qualifier_only_when_set() {
+            folderLabel.role = "junk"
+            folderLabel.folderName = "unsolbox"
+            folderLabel.qualifier = ""
+            compare(folderLabel.text, "Junk")
+            folderLabel.qualifier = "unsolbox"
+            compare(folderLabel.text, "Junk (unsolbox)")
+            folderLabel.role = ""
+            folderLabel.folderName = "Junk"
+            folderLabel.qualifier = ""
+            compare(folderLabel.text, "Junk")
+            folderLabel.qualifier = "INBOX/Junk"
+            compare(folderLabel.text, "INBOX/Junk")
+        }
+
         function test_row_press_and_hold_signals() {
             mouseClick(row, 10, 10)
             compare(rowClicked.count, 1)

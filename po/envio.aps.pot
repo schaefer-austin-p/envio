@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: envio.aps\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 15:18+0100\n"
+"POT-Creation-Date: 2026-12-14 11:02+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -34,30 +34,35 @@ msgstr ""
 msgid "Select all"
 msgstr ""
 
-#: qml/components/FolderLabel.qml:16 qml/pages/inbox/InboxPage.qml:25
+#: qml/components/FolderLabel.qml:19 qml/pages/inbox/InboxPage.qml:25
 #: qml/pages/inbox/InboxPage.qml:59 qml/pages/inbox/InboxPage.qml:80
 msgid "Inbox"
 msgstr ""
 
-#: qml/components/FolderLabel.qml:17
+#: qml/components/FolderLabel.qml:20
 msgid "Sent"
 msgstr ""
 
-#: qml/components/FolderLabel.qml:18
+#: qml/components/FolderLabel.qml:21
 msgid "Drafts"
 msgstr ""
 
-#: qml/components/FolderLabel.qml:19
+#: qml/components/FolderLabel.qml:22
 msgid "Trash"
 msgstr ""
 
-#: qml/components/FolderLabel.qml:20 qml/pages/inbox/RowMenu.qml:146
+#: qml/components/FolderLabel.qml:23 qml/pages/inbox/RowMenu.qml:146
 #: qml/pages/inbox/SelectionBar.qml:31 qml/pages/reader/ReaderPage.qml:365
 msgid "Archive"
 msgstr ""
 
-#: qml/components/FolderLabel.qml:21
+#: qml/components/FolderLabel.qml:24
 msgid "Junk"
+msgstr ""
+
+#. TRANSLATORS: a folder's role name, then its name on the server
+#: qml/components/FolderLabel.qml:33
+msgid "%1 (%2)"
 msgstr ""
 
 #: qml/components/ShortcutsDialog.qml:9 qml/pages/settings/SettingsPage.qml:41
@@ -187,7 +192,7 @@ msgstr ""
 msgid "Select a message to read it"
 msgstr ""
 
-#: qml/pages/accounts/AccountsPage.qml:32 qml/pages/inbox/FoldersDrawer.qml:293
+#: qml/pages/accounts/AccountsPage.qml:32 qml/pages/inbox/FoldersDrawer.qml:294
 #: qml/pages/settings/SettingsPage.qml:39
 msgid "Accounts"
 msgstr ""
@@ -810,7 +815,7 @@ msgstr ""
 msgid "Open accounts"
 msgstr ""
 
-#: qml/pages/inbox/FoldersDrawer.qml:300 qml/pages/settings/SettingsPage.qml:27
+#: qml/pages/inbox/FoldersDrawer.qml:301 qml/pages/settings/SettingsPage.qml:27
 msgid "Settings"
 msgstr ""
 

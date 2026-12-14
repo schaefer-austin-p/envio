@@ -91,6 +91,8 @@ pub struct FolderRowUi {
     pub role: String,
     pub unread: u32,
     pub depth: u32,
+    /// See `envio_core::FolderRow::qualifier`.
+    pub qualifier: String,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -207,7 +209,15 @@ const ACCOUNT: &[&str] = &[
     "pinHex",
     "pinText",
 ];
-const FOLDER: &[&str] = &["id", "account", "name", "role", "unread", "depth"];
+const FOLDER: &[&str] = &[
+    "id",
+    "account",
+    "name",
+    "role",
+    "unread",
+    "depth",
+    "qualifier",
+];
 const MESSAGE: &[&str] = &[
     "id",
     "account",
@@ -297,6 +307,7 @@ impl Row {
             (Self::Folder(r), "role") => s(&r.role),
             (Self::Folder(r), "unread") => Int(r.unread.into()),
             (Self::Folder(r), "depth") => Int(r.depth.into()),
+            (Self::Folder(r), "qualifier") => s(&r.qualifier),
             (Self::Message(r), "id") => Int(r.id),
             (Self::Message(r), "account") => s(&r.account),
             (Self::Message(r), "accountName") => s(&r.account_name),
