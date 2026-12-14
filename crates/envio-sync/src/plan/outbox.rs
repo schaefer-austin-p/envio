@@ -16,6 +16,11 @@ pub const RESOLVE_GAP_MS: i64 = 60_000;
 /// Consecutive refused looks (Sent cannot be selected) that count as one
 /// miss, so a Sent that never opens ends in the ask.
 pub const RESOLVE_REFUSALS: u32 = 6;
+/// The wait after a refused look, and after a miss made of refusals: a
+/// Sent that never opens is asked about after
+/// `RESOLVE_REFUSALS * RESOLVE_TRIES` of these, as a late copy is after
+/// `RESOLVE_TRIES` gaps (both about 5 min).
+pub const REFUSED_GAP_MS: i64 = 10_000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ItemStep {
