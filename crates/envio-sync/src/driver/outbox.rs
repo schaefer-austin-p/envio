@@ -10,7 +10,8 @@ use super::Local;
 use crate::error::{ErrorKind, Result};
 use crate::plan::message_id::search_id;
 use crate::plan::outbox::{
-    ItemStep, RESOLVE_GAP_MS, RESOLVE_REFUSALS, RESOLVE_TRIES, after_send, held, item_step,
+    ItemStep, REFUSED_GAP_MS, RESOLVE_GAP_MS, RESOLVE_REFUSALS, RESOLVE_TRIES, after_send, held,
+    item_step,
 };
 use crate::schedule::Key;
 use crate::server::{MailSender, MailServer};
@@ -170,6 +171,9 @@ pub async fn file_sent(
         }
         let retry_here = retries && step == ItemStep::Resolve;
         let search = step == ItemStep::Resolve || !files_itself;
+        // A miss made of refusals waits only the short gap: waiting longer
+        // doesn't help a Sent that won't open (#539).
+        let mut gap = RESOLVE_GAP_MS;
         let done = match &sent_folder {
             Some(path) if search => {
                 // Only an accepted item is appended; a May have been sent
@@ -193,7 +197,7 @@ pub async fn file_sent(
                         let refusals = item.meta.resolve_refusals + 1;
                         if !retry_here || refusals < RESOLVE_REFUSALS {
                             if retry_here {
-                                let at = now_ms + RESOLVE_GAP_MS;
+                                let at = now_ms + REFUSED_GAP_MS;
                                 local.outbox.set_resolve_refused(&item.id, refusals, at)?;
                             }
                             refused(&mut filed, step, item.id);
@@ -201,6 +205,7 @@ pub async fn file_sent(
                         }
                         // Refused too often in a row: that counts as a miss.
                         filed.relist = true;
+                        gap = REFUSED_GAP_MS;
                         false
                     }
                 }
@@ -209,6 +214,7 @@ pub async fn file_sent(
             // to file it. Only an accepted item counts as done then.
             _ => step == ItemStep::File,
         };
+        log_found(done, step, &item.id, item.meta.resolve_tries);
         if done {
             local.outbox.remove(&item.id)?;
             filed.removed.push(item.id);
@@ -216,14 +222,24 @@ pub async fn file_sent(
         {
             // Graph: the sent copy may take a moment to show up.
             let tries = item.meta.resolve_tries + 1;
-            local
-                .outbox
-                .set_resolve(&item.id, tries, now_ms + RESOLVE_GAP_MS)?;
+            log::info!(
+                "outbox {}: not in Sent yet, look {tries} of {RESOLVE_TRIES}",
+                item.id
+            );
+            local.outbox.set_resolve(&item.id, tries, now_ms + gap)?;
         } else {
             filed.ask.push(item.id);
         }
     }
     Ok(filed)
+}
+
+/// Logs a May have been sent item found in Sent, with the misses before it,
+/// so a device run shows how long the Sent copy took.
+fn log_found(done: bool, step: ItemStep, id: &str, misses: u32) {
+    if done && step == ItemStep::Resolve {
+        log::info!("outbox {id}: found in Sent after {misses} misses");
+    }
 }
 
 enum Look {

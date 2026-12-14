@@ -7,7 +7,7 @@ use envio_net::NetError;
 use envio_net::imap::Role;
 use envio_store::{NewOutboxItem, Outbox, SendState};
 use envio_sync::driver::{FileOpts, Filed, file_sent, sync_folders};
-use envio_sync::plan::outbox::{RESOLVE_GAP_MS, RESOLVE_REFUSALS, RESOLVE_TRIES};
+use envio_sync::plan::outbox::{REFUSED_GAP_MS, RESOLVE_GAP_MS, RESOLVE_REFUSALS, RESOLVE_TRIES};
 use support::fake::{FakeServer, NOW_MS, eml};
 use support::local::{ACCOUNT, Store};
 
@@ -58,20 +58,21 @@ async fn file(server: &mut FakeServer, store: &mut Store, now: i64, retries: boo
 }
 
 #[tokio::test]
-async fn a_graph_send_is_looked_for_three_times_10_s_apart_then_asked_about() {
-    assert_eq!((RESOLVE_TRIES, RESOLVE_GAP_MS), (3, 10_000));
+async fn a_graph_send_is_looked_for_five_times_a_minute_apart_then_asked_about() {
+    // Outlook.com's Sent copy took 2 to 3 min to show up (#539).
+    assert_eq!((RESOLVE_TRIES, RESOLVE_GAP_MS), (5, 60_000));
     let mut server = FakeServer::new();
     let mut store = store_with_sent(&mut server, true).await;
     let id = unconfirmed(&store);
-    let first = file(&mut server, &mut store, NOW_MS, true).await;
-    assert!(first.ask.is_empty());
-    assert_eq!(meta(&store, &id), (1, NOW_MS + RESOLVE_GAP_MS));
-    let at = NOW_MS + RESOLVE_GAP_MS;
-    let second = file(&mut server, &mut store, at, true).await;
-    assert!(second.ask.is_empty());
-    assert_eq!(meta(&store, &id), (2, at + RESOLVE_GAP_MS));
-    let third = file(&mut server, &mut store, at + RESOLVE_GAP_MS, true).await;
-    assert_eq!(third.ask, [id.as_str()]);
+    let mut at = NOW_MS;
+    for tries in 1..RESOLVE_TRIES {
+        let filed = file(&mut server, &mut store, at, true).await;
+        assert!(filed.ask.is_empty(), "look {tries}");
+        at += RESOLVE_GAP_MS;
+        assert_eq!(meta(&store, &id), (tries, at));
+    }
+    let last = file(&mut server, &mut store, at, true).await;
+    assert_eq!(last.ask, [id.as_str()]);
     assert_eq!(
         store.outbox.items().unwrap()[0].meta.state,
         SendState::MayHaveBeenSent
@@ -96,11 +97,14 @@ async fn the_tries_survive_a_restart() {
     let mut server = FakeServer::new();
     let mut store = store_with_sent(&mut server, true).await;
     let id = unconfirmed(&store);
-    file(&mut server, &mut store, NOW_MS, true).await;
-    file(&mut server, &mut store, NOW_MS + RESOLVE_GAP_MS, true).await;
+    let mut at = NOW_MS;
+    for _ in 1..RESOLVE_TRIES {
+        file(&mut server, &mut store, at, true).await;
+        at += RESOLVE_GAP_MS;
+    }
     store.outbox = Outbox::open(&store.dir.path().join("outbox")).unwrap();
-    assert_eq!(meta(&store, &id).0, 2);
-    let last = file(&mut server, &mut store, NOW_MS + 2 * RESOLVE_GAP_MS, true).await;
+    assert_eq!(meta(&store, &id).0, RESOLVE_TRIES - 1);
+    let last = file(&mut server, &mut store, at, true).await;
     assert_eq!(
         last.ask,
         [id.as_str()],
@@ -165,7 +169,7 @@ async fn a_refused_sent_select_waits_and_burns_no_try_and_asks_nothing() {
     let filed = file(&mut server, &mut store, NOW_MS, true).await;
     assert!(filed.ask.is_empty() && filed.removed.is_empty());
     assert!(filed.relist);
-    assert_eq!(meta(&store, &id), (0, NOW_MS + RESOLVE_GAP_MS));
+    assert_eq!(meta(&store, &id), (0, NOW_MS + REFUSED_GAP_MS));
 }
 
 /// The next select is refused.
@@ -184,20 +188,20 @@ async fn a_sent_that_is_always_refused_ends_in_the_ask() {
         refuse(&mut server);
         let filed = file(&mut server, &mut store, now, true).await;
         assert!(filed.ask.is_empty() && filed.removed.is_empty(), "{n}");
-        assert_eq!(meta(&store, &id), (0, now + RESOLVE_GAP_MS), "{n}");
-        now += RESOLVE_GAP_MS;
+        assert_eq!(meta(&store, &id), (0, now + REFUSED_GAP_MS), "{n}");
+        now += REFUSED_GAP_MS;
     }
     // The next one counts as a miss: a try is used and the refusals start over.
     refuse(&mut server);
     let filed = file(&mut server, &mut store, now, true).await;
     assert!(filed.ask.is_empty() && filed.relist);
-    assert_eq!(meta(&store, &id), (1, now + RESOLVE_GAP_MS));
+    assert_eq!(meta(&store, &id), (1, now + REFUSED_GAP_MS));
     let refusals = store.outbox.items().unwrap()[0].meta.resolve_refusals;
     assert_eq!(refusals, 0);
     // Every try used up this way, the user is asked.
     let mut asked = false;
     for _ in 0..(RESOLVE_REFUSALS * RESOLVE_TRIES) {
-        now += RESOLVE_GAP_MS;
+        now += REFUSED_GAP_MS;
         refuse(&mut server);
         asked = file(&mut server, &mut store, now, true).await.ask == [id.as_str()];
         if asked {
@@ -205,6 +209,13 @@ async fn a_sent_that_is_always_refused_ends_in_the_ask() {
         }
     }
     assert!(asked);
+    // As soon as a late copy is given up on: about 5 min, not 30 (#539).
+    let budget = i64::from(RESOLVE_TRIES) * RESOLVE_GAP_MS;
+    assert!(
+        now - NOW_MS <= budget,
+        "asked after {} s",
+        (now - NOW_MS) / 1000
+    );
 }
 
 #[tokio::test]

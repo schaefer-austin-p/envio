@@ -440,8 +440,9 @@ unchanged)
 - `file_sent(.., now)` skips an item while `now < resolve_after_ms`,
   before it selects Sent.
 - A miss, or a `Refused` on the Sent select, goes into
-  `Filed.retry: Vec<OutboxId>`, and core sets `after = now + 10 s`.
-  The third miss goes into `ask`.
+  `Filed.retry: Vec<OutboxId>`, and core sets `after = now + 60 s`
+  (10 s after a refusal; six refusals in a row count as one miss).
+  The fifth miss goes into `ask`, about 5 min on (#539).
 - `next_resolve(metas, after)` gives the earliest
   `resolve_after_ms > after.max(0)` among `MayHaveBeenSent` items. The
   `handled_resolve_ms` watermark and an `on_timers` branch then set
@@ -610,7 +611,7 @@ New first step, "Choose a provider":
   - `\Answered` without a replay loop.
 - **Core:**
   - the background poll fires and does not spin;
-  - Resolve retries three times and then asks;
+  - Resolve looks five times and then asks;
   - MoveToSent is refused on Graph;
   - Damaged leads to a rebuild from replay;
   - the migration resumes after a crash at each step.
