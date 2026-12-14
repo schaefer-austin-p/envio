@@ -110,13 +110,14 @@ Item {
         const early = filled ? null : {
             to: to.entries, cc: cc.entries, bcc: bcc.entries,
             inputs: [to.input.text, cc.input.text, bcc.input.text],
-            subject: subject.text, body: body.text,
+            subject: subject.text, body: body.text, account: account,
             cursor: body.input.cursorPosition
         }
         filling = true
         if (early) to.input.text = cc.input.text = bcc.input.text = ""
         note = noteText || ""
-        account = draft.account
+        // A From chosen before the fill stays too.
+        account = early && early.account !== "" ? early.account : draft.account
         draftId = draft.draftId || ""
         inReplyTo = draft.inReplyTo || ""
         references = draft.references || []
@@ -137,7 +138,7 @@ Item {
         filling = false
         filled = true
         filledWith = defaults
-        if (typed() !== filledWith) edited()
+        if (typed() !== filledWith || account !== draft.account) edited()
     }
     // Typed recipients join the defaults; a typed subject wins; a typed body
     // goes before the default one (a signature, a saved text).
