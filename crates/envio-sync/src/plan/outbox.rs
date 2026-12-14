@@ -9,9 +9,10 @@ use envio_store::{OutboxMeta, SendState};
 use crate::error::{ErrorKind, net_kind};
 
 /// Looks for an unconfirmed Graph send in Sent this many times before the
-/// user is asked, `RESOLVE_GAP_MS` apart.
-pub const RESOLVE_TRIES: u32 = 3;
-pub const RESOLVE_GAP_MS: i64 = 10_000;
+/// user is asked, `RESOLVE_GAP_MS` apart: about 5 min, as Outlook.com's
+/// Sent copy took 2 to 3 min to show up (#539).
+pub const RESOLVE_TRIES: u32 = 5;
+pub const RESOLVE_GAP_MS: i64 = 60_000;
 /// Consecutive refused looks (Sent cannot be selected) that count as one
 /// miss, so a Sent that never opens ends in the ask.
 pub const RESOLVE_REFUSALS: u32 = 6;

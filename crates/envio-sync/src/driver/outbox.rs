@@ -209,6 +209,7 @@ pub async fn file_sent(
             // to file it. Only an accepted item counts as done then.
             _ => step == ItemStep::File,
         };
+        log_found(done, step, &item.id, item.meta.resolve_tries);
         if done {
             local.outbox.remove(&item.id)?;
             filed.removed.push(item.id);
@@ -216,6 +217,10 @@ pub async fn file_sent(
         {
             // Graph: the sent copy may take a moment to show up.
             let tries = item.meta.resolve_tries + 1;
+            log::info!(
+                "outbox {}: not in Sent yet, look {tries} of {RESOLVE_TRIES}",
+                item.id
+            );
             local
                 .outbox
                 .set_resolve(&item.id, tries, now_ms + RESOLVE_GAP_MS)?;
@@ -224,6 +229,14 @@ pub async fn file_sent(
         }
     }
     Ok(filed)
+}
+
+/// Logs a May have been sent item found in Sent, with the misses before it,
+/// so a device run shows how long the Sent copy took.
+fn log_found(done: bool, step: ItemStep, id: &str, misses: u32) {
+    if done && step == ItemStep::Resolve {
+        log::info!("outbox {id}: found in Sent after {misses} misses");
+    }
 }
 
 enum Look {

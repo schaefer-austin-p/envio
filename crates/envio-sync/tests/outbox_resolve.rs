@@ -58,20 +58,21 @@ async fn file(server: &mut FakeServer, store: &mut Store, now: i64, retries: boo
 }
 
 #[tokio::test]
-async fn a_graph_send_is_looked_for_three_times_10_s_apart_then_asked_about() {
-    assert_eq!((RESOLVE_TRIES, RESOLVE_GAP_MS), (3, 10_000));
+async fn a_graph_send_is_looked_for_five_times_a_minute_apart_then_asked_about() {
+    // Outlook.com's Sent copy took 2 to 3 min to show up (#539).
+    assert_eq!((RESOLVE_TRIES, RESOLVE_GAP_MS), (5, 60_000));
     let mut server = FakeServer::new();
     let mut store = store_with_sent(&mut server, true).await;
     let id = unconfirmed(&store);
-    let first = file(&mut server, &mut store, NOW_MS, true).await;
-    assert!(first.ask.is_empty());
-    assert_eq!(meta(&store, &id), (1, NOW_MS + RESOLVE_GAP_MS));
-    let at = NOW_MS + RESOLVE_GAP_MS;
-    let second = file(&mut server, &mut store, at, true).await;
-    assert!(second.ask.is_empty());
-    assert_eq!(meta(&store, &id), (2, at + RESOLVE_GAP_MS));
-    let third = file(&mut server, &mut store, at + RESOLVE_GAP_MS, true).await;
-    assert_eq!(third.ask, [id.as_str()]);
+    let mut at = NOW_MS;
+    for tries in 1..RESOLVE_TRIES {
+        let filed = file(&mut server, &mut store, at, true).await;
+        assert!(filed.ask.is_empty(), "look {tries}");
+        at += RESOLVE_GAP_MS;
+        assert_eq!(meta(&store, &id), (tries, at));
+    }
+    let last = file(&mut server, &mut store, at, true).await;
+    assert_eq!(last.ask, [id.as_str()]);
     assert_eq!(
         store.outbox.items().unwrap()[0].meta.state,
         SendState::MayHaveBeenSent
@@ -96,11 +97,14 @@ async fn the_tries_survive_a_restart() {
     let mut server = FakeServer::new();
     let mut store = store_with_sent(&mut server, true).await;
     let id = unconfirmed(&store);
-    file(&mut server, &mut store, NOW_MS, true).await;
-    file(&mut server, &mut store, NOW_MS + RESOLVE_GAP_MS, true).await;
+    let mut at = NOW_MS;
+    for _ in 1..RESOLVE_TRIES {
+        file(&mut server, &mut store, at, true).await;
+        at += RESOLVE_GAP_MS;
+    }
     store.outbox = Outbox::open(&store.dir.path().join("outbox")).unwrap();
-    assert_eq!(meta(&store, &id).0, 2);
-    let last = file(&mut server, &mut store, NOW_MS + 2 * RESOLVE_GAP_MS, true).await;
+    assert_eq!(meta(&store, &id).0, RESOLVE_TRIES - 1);
+    let last = file(&mut server, &mut store, at, true).await;
     assert_eq!(
         last.ask,
         [id.as_str()],
