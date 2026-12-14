@@ -95,8 +95,16 @@ def open_folder(hook, name):
     hook.wait_gone("outboxRow", 10)
 
 
+def open_compose(hook, sel):
+    """Taps `sel` (New message, Reply, Forward, a draft) until the compose page
+    is open, then waits for the core to fill it. Tapping again while the page
+    is open but not filled yet would open a second compose."""
+    tap_until(hook, sel, "composePage")
+    hook.wait(COMPOSE_READY, 20)
+
+
 def new_message(hook):
-    tap_until(hook, "newMessage", COMPOSE_READY)
+    open_compose(hook, "newMessage")
 
 
 def compose(hook, to, subject, body):
