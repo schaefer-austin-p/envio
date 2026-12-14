@@ -3,6 +3,11 @@ screen (objectName), never by pixels."""
 
 from harness.log import Failure, wait_until
 
+# The compose page once the core has filled it (a reply's recipients and
+# quote, a draft's text). Text typed before that is overwritten by the fill
+# (#542), as an empty To that then refuses Send.
+COMPOSE_READY = "composePage[filled=true]"
+
 
 def type_field(hook, field, text, replace=False):
     """Types into a Field (its inner `fieldInput`)."""
@@ -91,12 +96,12 @@ def open_folder(hook, name):
 
 
 def new_message(hook):
-    tap_until(hook, "newMessage", "composePage")
+    tap_until(hook, "newMessage", COMPOSE_READY)
 
 
 def compose(hook, to, subject, body):
     """Fills a new message (the compose page is already open)."""
-    hook.wait("composePage", 20)
+    hook.wait(COMPOSE_READY, 20)
     if to:
         hook.type("to fieldInput", to + "\n")
     type_field(hook, "subjectField", subject)

@@ -19,6 +19,6 @@ def test_draft_survives_kill(box, user, proxies):
     hook = box.launch()
     hook.wait("inboxPage", 30)
     flows.open_folder(hook, "Drafts")
-    flows.tap_until(hook, "rowSubject[text=Unfinished thought]", "composePage")
+    flows.tap_until(hook, "rowSubject[text=Unfinished thought]", flows.COMPOSE_READY)
     hook.wait_text("bodyField textBlockInput", "Dear friend, this was typed and then")
     hook.wait_text("subjectField fieldInput", "Unfinished thought")

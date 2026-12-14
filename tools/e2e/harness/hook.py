@@ -53,9 +53,31 @@ class Hook:
         return wait_until(f"{sel} gone", lambda: self.count(sel) == 0, timeout)
 
     def click(self, sel, nth=0, timeout=20.0):
-        """Waits for the item, then clicks its centre as a finger would."""
-        self.wait(sel, timeout)
+        """Waits for the item to be on screen and still, then clicks its centre
+        as a finger would."""
+        self.wait_still(sel, nth, timeout)
         self.call("click", sel=sel, nth=nth)
+
+    def wait_still(self, sel, nth=0, timeout=20.0):
+        """Waits until the nth item matching `sel` is on screen and in the same
+        place on two looks in a row. An item that just appeared can still move:
+        a sheet's rows are laid out (and the sheet rises to fit them) after
+        they exist, and a click at the old place lands outside the sheet,
+        which closes it (#542)."""
+        last = [None]
+
+        def still():
+            items = self.call("find", sel=sel)["items"]
+            if len(items) <= nth:
+                last[0] = None
+                return False
+            it = items[nth]
+            rect = (it["x"], it["y"], it["w"], it["h"])
+            same = rect == last[0]
+            last[0] = rect
+            return same
+
+        return wait_until(f"{sel} on screen and still", still, timeout, every=0.15)
 
     def type(self, sel, text, nth=0, replace=False, timeout=20.0):
         """Types `text` into the item (focused first); replace=True selects what is there first."""
