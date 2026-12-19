@@ -53,7 +53,7 @@ endif()
 # The FileChooser portal's folder picker over QtDBus (qt/folder_portal.cpp),
 # for QML (Envio.Portal): Qt.labs' FolderDialog loses the portal's answer.
 add_library(envio_folder_portal OBJECT qt/folder_portal.cpp)
-target_link_libraries(envio_folder_portal PUBLIC Qt5::Core Qt5::DBus)
+target_link_libraries(envio_folder_portal PUBLIC Qt5::Core Qt5::DBus Qt5::Qml)
 target_compile_definitions(envio_folder_portal PRIVATE QT_NO_CAST_FROM_ASCII QT_NO_CAST_TO_ASCII QT_NO_KEYWORDS)
 target_compile_options(envio_folder_portal PRIVATE -Wall -Wextra -Wpedantic -Wshadow -Wconversion
   -Wold-style-cast -Wnon-virtual-dtor -Woverloaded-virtual -Wformat=2)
@@ -141,7 +141,7 @@ endif()
 if(ENVIO_QMLTEST)
   find_package(Qt5 5.15 REQUIRED COMPONENTS QuickTest Network)
   add_executable(envio-qmltest tests/qml/main.cpp)
-  target_link_libraries(envio-qmltest PRIVATE envio_qml envio_postal envio_notify envio_wayland Qt5::Core Qt5::Gui Qt5::Qml Qt5::Quick
+  target_link_libraries(envio-qmltest PRIVATE envio_qml envio_postal envio_notify envio_folder_portal envio_wayland Qt5::Core Qt5::Gui Qt5::Qml Qt5::Quick
     Qt5::QuickTest Qt5::Network)
 endif()
 
@@ -158,7 +158,7 @@ endif()
 option(ENVIO_PORTALTEST "Build envio-portaltest, the D-Bus test of qt/folder_portal.cpp" OFF)
 if(ENVIO_PORTALTEST)
   add_executable(envio-portaltest tests/portal/main.cpp)
-  target_link_libraries(envio-portaltest PRIVATE envio_folder_portal Qt5::Core Qt5::DBus)
+  target_link_libraries(envio-portaltest PRIVATE envio_folder_portal Qt5::Core Qt5::DBus Qt5::Qml)
 endif()
 
 # tests/theme/run.sh: the portal platform-theme choice (#494). QtCore only.

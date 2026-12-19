@@ -5,6 +5,8 @@
 
 #include "folder_portal.h"
 
+#include <QtQml/qqml.h>
+
 #include <QtCore/QByteArray>
 #include <QtCore/QDebug>
 #include <QtCore/QStringList>
@@ -55,9 +57,9 @@ FolderPortal::~FolderPortal()
 
 bool FolderPortal::start()
 {
-    if (!m_request.isEmpty()) {
-        return true;
-    }
+    // A request still open (its dialog lost, or the portal gone without an
+    // answer) would leave Save dead: close it and ask again.
+    finish();
     QDBusConnection bus = QDBusConnection::sessionBus();
     if (!bus.isConnected() || fileChooserVersion() < kMinVersion) {
         return false;
@@ -148,4 +150,9 @@ void FolderPortal::unwatch()
                                              QStringLiteral("Response"), this,
                                              SLOT(onResponse(uint, QVariantMap)));
     m_request.clear();
+}
+
+void FolderPortal::registerQmlType()
+{
+    qmlRegisterType<FolderPortal>("Envio.Portal", 1, 0, "FolderPortal");
 }

@@ -5,7 +5,7 @@ import Envio.Portal 1.0
 // qt/folder_portal.cpp (Qt.labs' FolderDialog loses the portal's answer).
 // The interface of bindle's Platform/FolderDialogExport.qml, which Content
 // falls back to when start() is false (no portal) or this file does not
-// compile (Envio.Portal is registered only by the app, not the QML tests).
+// load (Envio.Portal is registered by qt/main.cpp and envio-qmltest).
 Item {
     id: root
     property alias title: portal.title
@@ -19,6 +19,7 @@ Item {
 
     FolderPortal {
         id: portal
+        objectName: "folderPortal"
         onChosen: root.chosen(path)
         onCancelled: root.cancelled()
     }

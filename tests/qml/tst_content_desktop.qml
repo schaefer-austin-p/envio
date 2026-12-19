@@ -52,6 +52,12 @@ Item {
             const loader = folderLoader(c)
             return loader ? loader.item : null
         }
+        function portalOf(wrapper) {
+            for (let i = 0; i < wrapper.data.length; i++)
+                if (wrapper.data[i].objectName === "folderPortal") return wrapper.data[i]
+            return null
+        }
+
         function folderLoader(c) {
             for (let i = 0; i < c.data.length; ++i)
                 if (c.data[i].objectName === "folderDialogLoader") return c.data[i]
@@ -130,11 +136,27 @@ Item {
 
         // The real wrapper needs Envio.Portal, which only the app registers:
         // here it does not compile and the desktop dialog is used.
-        function test_the_real_portal_wrapper_without_the_app_falls_back() {
+        // The real wrapper loads with Envio.Portal (registered as in the
+        // app), and its FolderPortal's answers reach folderChosen and
+        // folderCancelled. start() is never called: it would ask the bus.
+        function test_the_real_portal_wrapper_reaches_folder_chosen() {
             const c = make({ portalFolderSource: Qt.resolvedUrl("../../qml/platform/PortalFolderDialog.qml") })
-            ignoreWarning(new RegExp(".*Envio.Portal.*"))
-            verify(c.chooseFolder("Save"))
-            compare(folderDialogOf(c).starts, 1)
+            const loader = folderLoader(c)
+            loader.setSource(c.portalFolderSource, { title: "Save", folder: "file:///home/me" })
+            compare(loader.status, Loader.Ready)
+            const inner = portalOf(loader.item)
+            verify(inner !== null)
+            compare(inner.title, "Save")
+            compare(inner.folder, "file:///home/me")
+            inner.chosen("/home/me/a b")
+            compare(chosenSpy.count, 1)
+            compare(chosenSpy.signalArguments[0][0], "/home/me/a b")
+            compare(loader.source, "")
+
+            loader.setSource(c.portalFolderSource, { title: "Save" })
+            portalOf(loader.item).cancelled()
+            compare(cancelledSpy.count, 1)
+            compare(loader.source, "")
         }
 
         function test_neither_dialog_is_false() {

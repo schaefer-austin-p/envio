@@ -24,13 +24,17 @@ public:
     explicit FolderPortal(QObject* parent = nullptr);
     ~FolderPortal() override;
 
+    // Registers the type as Envio.Portal 1.0's FolderPortal (the app and
+    // envio-qmltest both call it, so the QML tests load the real wrapper).
+    static void registerQmlType();
+
     // The FileChooser version that can pick folders (the `directory` option).
     static constexpr unsigned int kMinVersion = 3;
 
     // Asks the portal for a folder; chosen() or cancelled() follows. False,
     // and no signal, when there is no FileChooser of version 3 or later on
-    // the session bus, so the caller can try another dialog. True without a
-    // second request while one is open.
+    // the session bus, so the caller can try another dialog. A request still
+    // open is closed first (no signal for it).
     Q_INVOKABLE bool start();
     // Closes an open request; no signal follows.
     Q_INVOKABLE void finish();

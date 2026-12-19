@@ -8,7 +8,6 @@
 #include <QGuiApplication>
 #include <QQmlContext>
 #include <QQmlApplicationEngine>
-#include <QtQml/qqml.h>
 #include <QString>
 #include <QTranslator>
 #include <QUrl>
@@ -111,7 +110,7 @@ int main(int argc, char *argv[])
     QGuiApplication::installTranslator(&translator);
 
     // The desktop's folder picker for Save (qml/platform/PortalFolderDialog.qml).
-    qmlRegisterType<FolderPortal>("Envio.Portal", 1, 0, "FolderPortal");
+    FolderPortal::registerQmlType();
     QQmlApplicationEngine engine;
     // Lomiri sets GRID_UNIT_PX for its apps and nothing else does: the one
     // sign of the phone session the QML can use (platform/WindowMode.qml).

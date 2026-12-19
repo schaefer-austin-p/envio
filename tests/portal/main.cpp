@@ -77,6 +77,11 @@ public:
     unsigned int version = 3;
     // Empty: answer OpenFile with the handle the token predicts.
     QString otherHandle;
+    // Answer OpenFile with an error.
+    bool failOpen = false;
+    // Keep OpenFile's reply until release() sends it.
+    bool holdReply = false;
+    QDBusMessage held;
     // Counted after the fields it covers are written, so the main thread
     // reads them once it sees the count.
     QAtomicInt openCalls = 0;
@@ -109,8 +114,15 @@ public:
                 ? QStringLiteral("/org/freedesktop/portal/desktop/request/%1/%2")
                       .arg(escaped, options.value(QStringLiteral("handle_token")).toString())
                 : otherHandle;
+            const QDBusMessage reply = failOpen
+                ? message.createErrorReply(QStringLiteral("org.freedesktop.DBus.Error.Failed"), QStringLiteral("no backend"))
+                : message.createReply(QVariant::fromValue(QDBusObjectPath(handle)));
+            if (holdReply) {
+                held = reply;
+            } else {
+                connection.send(reply);
+            }
             openCalls.fetchAndAddOrdered(1);
-            connection.send(message.createReply(QVariant::fromValue(QDBusObjectPath(handle))));
             return true;
         }
         if (message.member() == QLatin1String("Close")) {
@@ -119,6 +131,12 @@ public:
             return true;
         }
         return false;
+    }
+
+    void release()
+    {
+        const QMutexLocker locked(&lock);
+        m_bus.send(held);
     }
 
     bool closedContains(const QString& path)
@@ -202,9 +220,13 @@ int main(int argc, char* argv[])
         check(!fake.options.value(QStringLiteral("handle_token")).toString().isEmpty(), "with a handle_token");
         check(fake.options.value(QStringLiteral("current_folder")).toByteArray() == QByteArray("/home/me/my dl\0", 15),
               "starting in the folder, NUL-terminated");
-        check(portal.start(), "a second start() while open is true");
         settle();
-        check(fake.openCalls.loadAcquire() == 1, "and sends no second OpenFile");
+        const QString first = fake.handle;
+        // A request left open (its dialog lost) must not leave Save dead.
+        check(portal.start(), "a second start() while open is true");
+        check(waitFor([&] { return fake.closedContains(first); }), "and closes the first request");
+        check(waitFor([&] { return fake.openCalls.loadAcquire() == 2; }), "and asks again");
+        settle();
         fake.respond(0, {QStringLiteral("file:///tmp/Picked%20Folder")});
         check(waitFor([&] { return !spy.chosen.isEmpty(); }), "the Response arrives");
         check(spy.chosen == QStringList{QStringLiteral("/tmp/Picked Folder")}, "as chosen(path), decoded");
@@ -216,10 +238,11 @@ int main(int argc, char* argv[])
         Spy spy;
         listen(portal, spy);
         check(portal.start(), "start() again");
-        check(waitFor([&] { return fake.openCalls.loadAcquire() == 2; }), "OpenFile");
+        check(waitFor([&] { return fake.openCalls.loadAcquire() == 3; }), "OpenFile");
         check(!fake.options.contains(QStringLiteral("current_folder")), "no start folder: none is sent");
-        fake.respond(1, {});
-        check(waitFor([&] { return spy.cancelled == 1; }), "Response 1 is cancelled()");
+        settle();
+        fake.respond(1, {QStringLiteral("file:///not/chosen")});
+        check(waitFor([&] { return spy.cancelled == 1; }), "Response 1 is cancelled(), even with uris");
         check(spy.chosen.isEmpty(), "and nothing chosen");
     }
 
@@ -228,7 +251,7 @@ int main(int argc, char* argv[])
         Spy spy;
         listen(portal, spy);
         portal.start();
-        check(waitFor([&] { return fake.openCalls.loadAcquire() == 3; }), "OpenFile");
+        check(waitFor([&] { return fake.openCalls.loadAcquire() == 4; }), "OpenFile");
         fake.respond(0, {QStringLiteral("sftp://host/dir")});
         check(waitFor([&] { return spy.cancelled == 1; }), "an answer that is no local folder is cancelled()");
         check(spy.chosen.isEmpty(), "never chosen(\"\")");
@@ -241,7 +264,7 @@ int main(int argc, char* argv[])
         Spy spy;
         listen(portal, spy);
         portal.start();
-        check(waitFor([&] { return fake.openCalls.loadAcquire() == 4; }), "OpenFile");
+        check(waitFor([&] { return fake.openCalls.loadAcquire() == 5; }), "OpenFile");
         settle(); // the reply with the other handle reaches the portal object
         fake.respond(0, {QStringLiteral("file:///srv/a")});
         check(waitFor([&] { return !spy.chosen.isEmpty(); }), "a Response on the returned handle arrives");
@@ -254,7 +277,7 @@ int main(int argc, char* argv[])
         Spy spy;
         listen(portal, spy);
         portal.start();
-        check(waitFor([&] { return fake.openCalls.loadAcquire() == 5; }), "OpenFile");
+        check(waitFor([&] { return fake.openCalls.loadAcquire() == 6; }), "OpenFile");
         settle();
         const QString handle = fake.handle;
         portal.finish();
@@ -262,6 +285,35 @@ int main(int argc, char* argv[])
         fake.respond(0, {QStringLiteral("file:///late")});
         settle();
         check(spy.chosen.isEmpty() && spy.cancelled == 0, "and a late Response is ignored");
+    }
+
+    {
+        // The portal fails the call (e.g. no FileChooser backend).
+        fake.failOpen = true;
+        FolderPortal portal;
+        Spy spy;
+        listen(portal, spy);
+        check(portal.start(), "start() with a failing OpenFile");
+        check(waitFor([&] { return spy.cancelled == 1; }), "the error is cancelled()");
+        check(spy.chosen.isEmpty(), "and nothing chosen");
+        fake.failOpen = false;
+    }
+
+    {
+        // finish() before OpenFile's reply: the reply must not reopen it.
+        fake.holdReply = true;
+        FolderPortal portal;
+        Spy spy;
+        listen(portal, spy);
+        portal.start();
+        check(waitFor([&] { return fake.openCalls.loadAcquire() == 8; }), "OpenFile, reply held");
+        portal.finish();
+        fake.release();
+        settle();
+        fake.respond(0, {QStringLiteral("file:///after/finish")});
+        settle();
+        check(spy.chosen.isEmpty() && spy.cancelled == 0, "a reply after finish() opens nothing");
+        fake.holdReply = false;
     }
 
     fakeThread.quit();
