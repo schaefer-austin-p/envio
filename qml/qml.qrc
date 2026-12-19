@@ -68,6 +68,7 @@
         <file>platform/InterfaceSize.qml</file>
         <file>platform/DisplayCorners.qml</file>
         <file>platform/Content.qml</file>
+        <file>platform/PortalFolderDialog.qml</file>
         <file>platform/ut/ContentExport.qml</file>
         <file>platform/ut/ContentImport.qml</file>
         <file>platform/ut/ShareReceiver.qml</file>

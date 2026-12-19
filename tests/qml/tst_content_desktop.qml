@@ -19,6 +19,7 @@ Item {
             theme: thm
             hubPickerSource: Qt.resolvedUrl("Missing.qml")
             desktopPickerSource: Qt.resolvedUrl("FakeDesktopPicker.qml")
+            portalFolderSource: Qt.resolvedUrl("FakeNoPortal.qml")
             desktopFolderSource: Qt.resolvedUrl("FakeFolderDialog.qml")
         }
     }
@@ -51,6 +52,12 @@ Item {
             const loader = folderLoader(c)
             return loader ? loader.item : null
         }
+        function portalOf(wrapper) {
+            for (let i = 0; i < wrapper.data.length; i++)
+                if (wrapper.data[i].objectName === "folderPortal") return wrapper.data[i]
+            return null
+        }
+
         function folderLoader(c) {
             for (let i = 0; i < c.data.length; ++i)
                 if (c.data[i].objectName === "folderDialogLoader") return c.data[i]
@@ -93,6 +100,67 @@ Item {
         function test_no_folder_dialog_is_false() {
             const c = make({ desktopFolderSource: Qt.resolvedUrl("Missing.qml") })
             ignoreWarning(new RegExp(".*Missing.qml.*"))
+            compare(c.chooseFolder("Save"), false)
+            compare(folderDialogOf(c), null)
+        }
+
+        // The FileChooser portal is asked first: Qt.labs' FolderDialog
+        // loses the folder the portal answers with.
+        function test_the_portal_is_asked_first() {
+            const c = make({ portalFolderSource: Qt.resolvedUrl("FakeFolderDialog.qml"),
+                             desktopFolderSource: Qt.resolvedUrl("FakeNoPortal.qml") })
+            verify(c.chooseFolder("Save"))
+            const d = folderDialogOf(c)
+            compare(d.objectName, "")
+            compare(d.starts, 1)
+            compare(d.title, "Save")
+            d.chosen("/home/me/dl")
+            compare(chosenSpy.signalArguments[0][0], "/home/me/dl")
+        }
+
+        function test_no_portal_falls_back_to_the_desktop_dialog() {
+            const c = make()
+            verify(c.chooseFolder("Save"))
+            const d = folderDialogOf(c)
+            compare(d.objectName, "")
+            compare(d.starts, 1)
+            compare(d.title, "Save")
+        }
+
+        function test_a_portal_dialog_that_does_not_load_falls_back() {
+            const c = make({ portalFolderSource: Qt.resolvedUrl("Missing.qml") })
+            ignoreWarning(new RegExp(".*Missing.qml.*"))
+            verify(c.chooseFolder("Save"))
+            compare(folderDialogOf(c).starts, 1)
+        }
+
+        // The real wrapper needs Envio.Portal, which only the app registers:
+        // here it does not compile and the desktop dialog is used.
+        // The real wrapper loads with Envio.Portal (registered as in the
+        // app), and its FolderPortal's answers reach folderChosen and
+        // folderCancelled. start() is never called: it would ask the bus.
+        function test_the_real_portal_wrapper_reaches_folder_chosen() {
+            const c = make({ portalFolderSource: Qt.resolvedUrl("../../qml/platform/PortalFolderDialog.qml") })
+            const loader = folderLoader(c)
+            loader.setSource(c.portalFolderSource, { title: "Save", folder: "file:///home/me" })
+            compare(loader.status, Loader.Ready)
+            const inner = portalOf(loader.item)
+            verify(inner !== null)
+            compare(inner.title, "Save")
+            compare(inner.folder, "file:///home/me")
+            inner.chosen("/home/me/a b")
+            compare(chosenSpy.count, 1)
+            compare(chosenSpy.signalArguments[0][0], "/home/me/a b")
+            compare(loader.source, "")
+
+            loader.setSource(c.portalFolderSource, { title: "Save" })
+            portalOf(loader.item).cancelled()
+            compare(cancelledSpy.count, 1)
+            compare(loader.source, "")
+        }
+
+        function test_neither_dialog_is_false() {
+            const c = make({ desktopFolderSource: Qt.resolvedUrl("FakeNoPortal.qml") })
             compare(c.chooseFolder("Save"), false)
             compare(folderDialogOf(c), null)
         }

@@ -16,6 +16,10 @@
 //    images go through it). Nothing leaves the machine: each request is
 //    swapped for an empty `data:` URL before it is sent.
 //    `netRequests.count()` and `netRequests.reset()`.
+//
+// Envio.Portal is registered as in the app, so the real
+// qml/platform/PortalFolderDialog.qml loads; no test calls its start()
+// (that would ask the session bus's portal for a dialog).
 
 #include <QtCore/QAtomicInt>
 #include <QtCore/QDir>
@@ -28,6 +32,8 @@
 #include <QtQml/QQmlEngine>
 #include <QtQml/QQmlNetworkAccessManagerFactory>
 #include <QtQuickTest/quicktest.h>
+
+#include "../../qt/folder_portal.h"
 
 class NetRequests : public QObject {
     Q_OBJECT
@@ -120,6 +126,7 @@ public:
 
 public slots:
     void qmlEngineAvailable(QQmlEngine *engine) {
+        FolderPortal::registerQmlType();
         engine->rootContext()->setContextProperty(
             QStringLiteral("corpusDir"), qEnvironmentVariable("ENVIO_CORPUS_DIR"));
         engine->rootContext()->setContextProperty(

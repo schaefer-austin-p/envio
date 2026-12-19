@@ -75,6 +75,9 @@ fi
 section "tests: notification D-Bus glue (#442)"
 "$root/tests/notify/run.sh"
 
+section "tests: folder portal D-Bus glue"
+"$root/tests/portal/run.sh"
+
 section "tests: platform theme choice (#494)"
 "$root/tests/theme/run.sh"
 
