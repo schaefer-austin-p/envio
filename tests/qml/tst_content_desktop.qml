@@ -19,6 +19,7 @@ Item {
             theme: thm
             hubPickerSource: Qt.resolvedUrl("Missing.qml")
             desktopPickerSource: Qt.resolvedUrl("FakeDesktopPicker.qml")
+            portalFolderSource: Qt.resolvedUrl("FakeNoPortal.qml")
             desktopFolderSource: Qt.resolvedUrl("FakeFolderDialog.qml")
         }
     }
@@ -93,6 +94,51 @@ Item {
         function test_no_folder_dialog_is_false() {
             const c = make({ desktopFolderSource: Qt.resolvedUrl("Missing.qml") })
             ignoreWarning(new RegExp(".*Missing.qml.*"))
+            compare(c.chooseFolder("Save"), false)
+            compare(folderDialogOf(c), null)
+        }
+
+        // The FileChooser portal is asked first: Qt.labs' FolderDialog
+        // loses the folder the portal answers with.
+        function test_the_portal_is_asked_first() {
+            const c = make({ portalFolderSource: Qt.resolvedUrl("FakeFolderDialog.qml"),
+                             desktopFolderSource: Qt.resolvedUrl("FakeNoPortal.qml") })
+            verify(c.chooseFolder("Save"))
+            const d = folderDialogOf(c)
+            compare(d.objectName, "")
+            compare(d.starts, 1)
+            compare(d.title, "Save")
+            d.chosen("/home/me/dl")
+            compare(chosenSpy.signalArguments[0][0], "/home/me/dl")
+        }
+
+        function test_no_portal_falls_back_to_the_desktop_dialog() {
+            const c = make()
+            verify(c.chooseFolder("Save"))
+            const d = folderDialogOf(c)
+            compare(d.objectName, "")
+            compare(d.starts, 1)
+            compare(d.title, "Save")
+        }
+
+        function test_a_portal_dialog_that_does_not_load_falls_back() {
+            const c = make({ portalFolderSource: Qt.resolvedUrl("Missing.qml") })
+            ignoreWarning(new RegExp(".*Missing.qml.*"))
+            verify(c.chooseFolder("Save"))
+            compare(folderDialogOf(c).starts, 1)
+        }
+
+        // The real wrapper needs Envio.Portal, which only the app registers:
+        // here it does not compile and the desktop dialog is used.
+        function test_the_real_portal_wrapper_without_the_app_falls_back() {
+            const c = make({ portalFolderSource: Qt.resolvedUrl("../../qml/platform/PortalFolderDialog.qml") })
+            ignoreWarning(new RegExp(".*Envio.Portal.*"))
+            verify(c.chooseFolder("Save"))
+            compare(folderDialogOf(c).starts, 1)
+        }
+
+        function test_neither_dialog_is_false() {
+            const c = make({ desktopFolderSource: Qt.resolvedUrl("FakeNoPortal.qml") })
             compare(c.chooseFolder("Save"), false)
             compare(folderDialogOf(c), null)
         }

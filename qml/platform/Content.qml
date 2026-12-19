@@ -9,8 +9,9 @@ import "fileUrl.js" as FileUrl
 // and does nothing, and an import opens the desktop's file dialog (bindle's
 // Platform/FileDialogImport.qml; the portal's on Wayland, see main.cpp).
 // Saving on the desktop has no hub to hand the file to: chooseFolder() asks
-// for a folder with the desktop's dialog (bindle's
-// Platform/FolderDialogExport.qml) and the page writes the file there.
+// for a folder with the FileChooser portal (PortalFolderDialog.qml), or,
+// where there is none, the desktop's dialog (bindle's
+// Platform/FolderDialogExport.qml), and the page writes the file there.
 // Fill the page, so the picker can cover it.
 Item {
     id: root
@@ -42,6 +43,8 @@ Item {
     // point it at a fake).
     property url hubPickerSource: Qt.resolvedUrl("ut/ContentImport.qml")
     property url desktopPickerSource: Qt.resolvedUrl("../bindle/Platform/FileDialogImport.qml")
+    // Tried first; desktopFolderSource when it does not load or start.
+    property url portalFolderSource: Qt.resolvedUrl("PortalFolderDialog.qml")
     property url desktopFolderSource: Qt.resolvedUrl("../bindle/Platform/FolderDialogExport.qml")
     // The folder the last save went to, where the next dialog starts.
     property string lastFolder: ""
@@ -91,18 +94,16 @@ Item {
         }
         const options = { title: title }
         if (root.lastFolder !== "") options.folder = "file://" + root.lastFolder.split("/").map(encodeURIComponent).join("/")
-        folderDialog.setSource(desktopFolderSource, options)
-        if (folderDialog.status !== Loader.Ready) {
-            console.info("No folder dialog here; nothing was saved")
+        const sources = [root.portalFolderSource, root.desktopFolderSource]
+        for (let i = 0; i < sources.length; i++) {
+            folderDialog.setSource(sources[i], options)
+            // false: this dialog will not answer; try the next one.
+            if (folderDialog.status === Loader.Ready && folderDialog.item.start() !== false)
+                return true
             folderDialog.source = ""
-            return false
         }
-        if (folderDialog.item.start() === false) {
-            console.info("The folder dialog did not open; nothing was saved")
-            folderDialog.source = ""
-            return false
-        }
-        return true
+        console.info("No folder dialog opened here; nothing was saved")
+        return false
     }
 
     // `mode` is "open", "save", "share" or "calendar". (Not `export`: that is a

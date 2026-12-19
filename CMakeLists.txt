@@ -50,6 +50,17 @@ if(ENVIO_WERROR)
   target_compile_options(envio_notify PRIVATE -Werror)
 endif()
 
+# The FileChooser portal's folder picker over QtDBus (qt/folder_portal.cpp),
+# for QML (Envio.Portal): Qt.labs' FolderDialog loses the portal's answer.
+add_library(envio_folder_portal OBJECT qt/folder_portal.cpp)
+target_link_libraries(envio_folder_portal PUBLIC Qt5::Core Qt5::DBus)
+target_compile_definitions(envio_folder_portal PRIVATE QT_NO_CAST_FROM_ASCII QT_NO_CAST_TO_ASCII QT_NO_KEYWORDS)
+target_compile_options(envio_folder_portal PRIVATE -Wall -Wextra -Wpedantic -Wshadow -Wconversion
+  -Wold-style-cast -Wnon-virtual-dtor -Woverloaded-virtual -Wformat=2)
+if(ENVIO_WERROR)
+  target_compile_options(envio_folder_portal PRIVATE -Werror)
+endif()
+
 # Native xdg-activation-v1 for the notification click (qt/wayland_activate.cpp):
 # Qt 5.15 has no API for the token. Needs wayland-scanner, wayland-client and
 # wayland-protocols' xdg-activation XML; without them (the click build) the
@@ -108,7 +119,7 @@ if(ENVIO_XDG_ACTIVATION_READY)
 endif()
 
 add_executable(envio qt/main.cpp qml/qml.qrc qml/bindle/bindle.qrc)
-target_link_libraries(envio PRIVATE envio_qml envio_postal envio_notify envio_wayland Qt5::Core Qt5::Gui Qt5::Qml Qt5::Quick Qt5::QuickControls2)
+target_link_libraries(envio PRIVATE envio_qml envio_postal envio_notify envio_folder_portal envio_wayland Qt5::Core Qt5::Gui Qt5::Qml Qt5::Quick Qt5::QuickControls2)
 target_compile_options(envio PRIVATE -Wall -Wextra -Wpedantic -Wshadow -Wconversion
   -Wold-style-cast -Wnon-virtual-dtor -Woverloaded-virtual -Wformat=2)
 target_compile_definitions(envio PRIVATE QT_NO_CAST_FROM_ASCII QT_NO_CAST_TO_ASCII
@@ -140,6 +151,14 @@ option(ENVIO_NOTIFYTEST "Build envio-notifytest, the D-Bus test of qt/notify.cpp
 if(ENVIO_NOTIFYTEST)
   add_executable(envio-notifytest tests/notify/main.cpp)
   target_link_libraries(envio-notifytest PRIVATE envio_notify envio_wayland Qt5::Core Qt5::Gui Qt5::DBus)
+endif()
+
+# tests/portal/run.sh: the folder portal glue against a fake FileChooser on a
+# private session bus. Needs no Rust, only the C++ glue.
+option(ENVIO_PORTALTEST "Build envio-portaltest, the D-Bus test of qt/folder_portal.cpp" OFF)
+if(ENVIO_PORTALTEST)
+  add_executable(envio-portaltest tests/portal/main.cpp)
+  target_link_libraries(envio-portaltest PRIVATE envio_folder_portal Qt5::Core Qt5::DBus)
 endif()
 
 # tests/theme/run.sh: the portal platform-theme choice (#494). QtCore only.
